@@ -15,7 +15,16 @@ type AppParams struct {
 	GinMode    string
 }
 
+type UploadParams struct {
+	MaxImageSizeMB int64
+	MaxVideoSizeMB int64
+	UploadTimeout  int
+	UploadDir      string
+}
+
 type Configs struct {
 	AppParams      AppParams
 	PostgresParams PostgresParams
+	UploadParams   UploadParams
 }
+

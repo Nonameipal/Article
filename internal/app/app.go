@@ -8,6 +8,7 @@ import (
 	"Post/internal/configs"
 	deliveryhttp "Post/internal/delivery/http"
 	"Post/internal/infrastructure/database"
+	"Post/internal/infrastructure/storage"
 	"Post/internal/logger"
 	"Post/internal/repository"
 	"Post/internal/service"
@@ -31,14 +32,16 @@ func Run() error {
 	mediaRepo := repository.NewMediaRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
 	userRepo := repository.NewUserRepository(db)
+	localStorage := storage.NewLocalStorage(configs.AppSettings.UploadParams.UploadDir)
 
 	// Services
 	articleService := service.NewArticleService(articleRepo, mediaRepo)
 	commentService := service.NewCommentService(commentRepo, articleRepo)
 	adminService := service.NewAdminService(articleRepo, commentRepo, mediaRepo)
 	userService := service.NewUserService(userRepo)
+	uploadService := service.NewUploadService(localStorage)
 
-	handler := deliveryhttp.NewHandler(articleService, commentService, adminService, userService)
+	handler := deliveryhttp.NewHandler(articleService, commentService, adminService, userService, uploadService)
 	if err := handler.InitRoutes(); err != nil {
 		return err
 	}

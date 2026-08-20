@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS articles (
     updated_by VARCHAR(255),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
+    cover_url VARCHAR(255) DEFAULT '',
     text TEXT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'published',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

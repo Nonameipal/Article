@@ -8,6 +8,7 @@ type MediaRequest struct {
 type CreateArticleRequest struct {
 	Title       string         `json:"title"`
 	Description string         `json:"description"`
+	CoverURL    string         `json:"cover_url"`
 	Text        string         `json:"text"`
 	Media       []MediaRequest `json:"media,omitempty"`
 }
@@ -15,6 +16,7 @@ type CreateArticleRequest struct {
 type UpdateArticleRequest struct {
 	Title       string         `json:"title"`
 	Description string         `json:"description"`
+	CoverURL    string         `json:"cover_url"`
 	Text        string         `json:"text"`
 	Media       []MediaRequest `json:"media,omitempty"`
 }

@@ -34,7 +34,13 @@ func Load() error {
 			Port:     envString("POSTGRES_PORT", "5432"),
 			User:     postgresUser,
 			Password: postgresPassword,
-			Database: envString("POSTGRES_DATABASE", "analogyoutube"),
+			Database: envString("POSTGRES_DATABASE", "article"),
+		},
+		UploadParams: UploadParams{
+			MaxImageSizeMB: 120,
+			MaxVideoSizeMB: 700,
+			UploadTimeout:  300,
+			UploadDir:      envString("UPLOAD_DIR", "uploads"),
 		},
 	}
 

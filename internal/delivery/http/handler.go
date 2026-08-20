@@ -16,6 +16,7 @@ type Handler struct {
 	commentService ports.CommentService
 	adminService   ports.AdminService
 	userService    ports.UserService
+	uploadService  ports.UploadService
 }
 
 func NewHandler(
@@ -23,12 +24,14 @@ func NewHandler(
 	commentService ports.CommentService,
 	adminService ports.AdminService,
 	userService ports.UserService,
+	uploadService ports.UploadService,
 ) *Handler {
 	return &Handler{
 		articleService: articleService,
 		commentService: commentService,
 		adminService:   adminService,
 		userService:    userService,
+		uploadService:  uploadService,
 	}
 }
 

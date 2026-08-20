@@ -20,10 +20,12 @@ func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
 	}
 	var request dto.UpdateArticleRequest
 	if err := decodeJSON(r, &request); err != nil {
-		h.handleError(w, errs.ErrInvalidRequestBody)
+		h.handleError(w, err)
 		return
 	}
-	article, err := h.adminService.AdminUpdateArticle(r.Context(), adminLogin, id, request.Title, request.Description, request.Text, toDomainMedia(request.Media))
+
+	media := toDomainMedia(request.Media)
+	article, err := h.adminService.AdminUpdateArticle(r.Context(), adminLogin, id, request.Title, request.Description, request.CoverURL, request.Text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return

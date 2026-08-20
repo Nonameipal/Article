@@ -24,12 +24,12 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 
 	var request dto.CreateArticleRequest
 	if err := decodeJSON(r, &request); err != nil {
-		h.handleError(w, errs.ErrInvalidRequestBody)
+		h.handleError(w, err)
 		return
 	}
 
 	media := toDomainMedia(request.Media)
-	article, err := h.articleService.CreateArticle(r.Context(), userLogin, request.Title, request.Description, request.Text, media)
+	article, err := h.articleService.CreateArticle(r.Context(), userLogin, request.Title, request.Description, request.CoverURL, request.Text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -62,6 +62,13 @@ func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
+	
+	// Fetch comments and attach them to the article
+	comments, err := h.commentService.GetArticleComments(r.Context(), id)
+	if err == nil {
+		article.Comments = comments
+	}
+
 	writeJSON(w, http.StatusOK, article)
 }
 
@@ -93,10 +100,12 @@ func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 	}
 	var request dto.UpdateArticleRequest
 	if err := decodeJSON(r, &request); err != nil {
-		h.handleError(w, errs.ErrInvalidRequestBody)
+		h.handleError(w, err)
 		return
 	}
-	article, err := h.articleService.UpdateArticle(r.Context(), userLogin, id, request.Title, request.Description, request.Text, toDomainMedia(request.Media))
+
+	media := toDomainMedia(request.Media)
+	article, err := h.articleService.UpdateArticle(r.Context(), userLogin, id, request.Title, request.Description, request.CoverURL, request.Text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return

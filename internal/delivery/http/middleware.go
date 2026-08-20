@@ -15,7 +15,6 @@ const (
 	userLoginKey contextKey = "user_login"
 )
 
-// checkUserAuthentication — проверяет наличие непустого логина в хедере Login
 func (h *Handler) checkUserAuthentication(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		login := strings.TrimSpace(r.Header.Get("Login"))
@@ -28,7 +27,6 @@ func (h *Handler) checkUserAuthentication(next http.Handler) http.Handler {
 	})
 }
 
-// checkAdminAccess — проверяет что логин из хедера Login существует в таблице users с role='admin'
 func (h *Handler) checkAdminAccess(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		login := strings.TrimSpace(r.Header.Get("Login"))

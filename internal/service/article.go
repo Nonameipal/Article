@@ -18,14 +18,14 @@ func NewArticleService(repo ports.ArticleRepository, mediaRepo ports.MediaReposi
 	return &articleService{repo: repo, mediaRepo: mediaRepo}
 }
 
-func (s *articleService) CreateArticle(ctx context.Context, login, title, description, text string, media []domain.Media) (*domain.Article, error) {
-	if strings.TrimSpace(login) == "" {
-		return nil, errs.ErrAccessDenied
-	}
+func (s *articleService) CreateArticle(ctx context.Context, login, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error) {
+	login = strings.TrimSpace(login)
 	title = strings.TrimSpace(title)
 	description = strings.TrimSpace(description)
+	coverURL = strings.TrimSpace(coverURL)
 	text = strings.TrimSpace(text)
-	if title == "" || description == "" || text == "" {
+
+	if login == "" || title == "" || text == "" {
 		return nil, errs.ErrInvalidFieldValue
 	}
 	if err := validateMedia(media); err != nil {
@@ -36,6 +36,7 @@ func (s *articleService) CreateArticle(ctx context.Context, login, title, descri
 		CreatedBy:   login,
 		Title:       title,
 		Description: description,
+		CoverURL:    coverURL,
 		Text:        text,
 		Status:      domain.ArticleStatusPublished,
 	}
@@ -50,7 +51,6 @@ func (s *articleService) CreateArticle(ctx context.Context, login, title, descri
 			media[i].SortOrder = i + 1
 		}
 		if err := s.mediaRepo.CreateMany(ctx, media); err != nil {
-			_ = s.repo.Delete(ctx, article.ID)
 			return nil, err
 		}
 		article.Media = media
@@ -75,23 +75,19 @@ func (s *articleService) GetArticleByID(ctx context.Context, id int64) (*domain.
 	return article, nil
 }
 
-func (s *articleService) GetAllArticles(ctx context.Context, limit, offset int) ([]domain.Article, error) {
+func (s *articleService) GetAllArticles(ctx context.Context, limit, offset int) ([]domain.ArticlePreview, error) {
 	limit, offset = normalizePagination(limit, offset)
-	articles, err := s.repo.GetAll(ctx, limit, offset)
-	if err != nil {
-		return nil, err
-	}
-	for i := range articles {
-		media, err := s.mediaRepo.GetByArticleID(ctx, articles[i].ID)
-		if err != nil {
-			return nil, err
-		}
-		articles[i].Media = media
-	}
-	return articles, nil
+	return s.repo.GetAll(ctx, limit, offset)
 }
 
-func (s *articleService) SearchArticles(ctx context.Context, query string, limit, offset int) ([]domain.Article, error) {
+func (s *articleService) GetArticlesByAuthor(ctx context.Context, login string) ([]domain.ArticlePreview, error) {
+	if strings.TrimSpace(login) == "" {
+		return nil, errs.ErrInvalidFieldValue
+	}
+	return s.repo.GetByAuthor(ctx, login)
+}
+
+func (s *articleService) SearchArticles(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
 		return nil, errs.ErrInvalidFieldValue
@@ -100,10 +96,12 @@ func (s *articleService) SearchArticles(ctx context.Context, query string, limit
 	return s.repo.Search(ctx, query, limit, offset)
 }
 
-func (s *articleService) UpdateArticle(ctx context.Context, login string, id int64, title, description, text string, media []domain.Media) (*domain.Article, error) {
-	if strings.TrimSpace(login) == "" || id <= 0 {
+func (s *articleService) UpdateArticle(ctx context.Context, login string, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error) {
+	login = strings.TrimSpace(login)
+	if login == "" || id <= 0 {
 		return nil, errs.ErrInvalidID
 	}
+
 	article, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -114,19 +112,22 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 
 	title = strings.TrimSpace(title)
 	description = strings.TrimSpace(description)
+	coverURL = strings.TrimSpace(coverURL)
 	text = strings.TrimSpace(text)
-	if title == "" || description == "" || text == "" {
+	
+	if title == "" || text == "" {
 		return nil, errs.ErrInvalidFieldValue
 	}
 	if err := validateMedia(media); err != nil {
 		return nil, err
 	}
 
+	article.UpdatedBy = &login
 	article.Title = title
 	article.Description = description
+	article.CoverURL = coverURL
 	article.Text = text
 	article.Status = domain.ArticleStatusEdited
-	article.UpdatedBy = &login
 
 	if err := s.repo.Update(ctx, article); err != nil {
 		return nil, err
@@ -160,11 +161,8 @@ func (s *articleService) DeleteArticle(ctx context.Context, login string, id int
 }
 
 func validateMedia(media []domain.Media) error {
-	for _, item := range media {
-		if item.Type != "image" && item.Type != "video" {
-			return errs.ErrInvalidFieldValue
-		}
-		if strings.TrimSpace(item.URL) == "" {
+	for _, m := range media {
+		if m.URL == "" {
 			return errs.ErrInvalidFieldValue
 		}
 	}
@@ -173,7 +171,7 @@ func validateMedia(media []domain.Media) error {
 
 func normalizePagination(limit, offset int) (int, int) {
 	if limit <= 0 || limit > 100 {
-		limit = 20
+		limit = 10
 	}
 	if offset < 0 {
 		offset = 0

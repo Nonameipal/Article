@@ -28,10 +28,12 @@ func NewAdminService(
 }
 
 // AdminUpdateArticle — редактирует любую статью без проверки владельца
-func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string, id int64, title, description, text string, media []domain.Media) (*domain.Article, error) {
-	if strings.TrimSpace(adminLogin) == "" || id <= 0 {
+func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error) {
+	adminLogin = strings.TrimSpace(adminLogin)
+	if adminLogin == "" || id <= 0 {
 		return nil, errs.ErrInvalidID
 	}
+
 	article, err := s.articleRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -39,19 +41,23 @@ func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string
 
 	title = strings.TrimSpace(title)
 	description = strings.TrimSpace(description)
+	coverURL = strings.TrimSpace(coverURL)
 	text = strings.TrimSpace(text)
-	if title == "" || description == "" || text == "" {
+	
+	if title == "" || text == "" {
 		return nil, errs.ErrInvalidFieldValue
 	}
+
 	if err := validateMedia(media); err != nil {
 		return nil, err
 	}
 
+	article.UpdatedBy = &adminLogin
 	article.Title = title
 	article.Description = description
+	article.CoverURL = coverURL
 	article.Text = text
 	article.Status = domain.ArticleStatusEdited
-	article.UpdatedBy = &adminLogin // фиксируем логин админа
 
 	if err := s.articleRepo.Update(ctx, article); err != nil {
 		return nil, err
