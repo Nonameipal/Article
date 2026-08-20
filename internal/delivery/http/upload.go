@@ -7,6 +7,17 @@ import (
 	"Post/internal/errs"
 )
 
+// @Summary Загрузить файлы
+// @Description Загружает файлы и возвращает массив ссылок
+// @Tags Upload
+// @Accept multipart/form-data
+// @Produce json
+// @Security LoginAuth
+// @Param files formData file true "Файлы для загрузки"
+// @Success 200 {object} dto.UploadResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Router /api/upload [post]
 func (h *Handler) UploadFiles(w http.ResponseWriter, r *http.Request) {
 	_, ok := currentUserLogin(r.Context())
 	if !ok {

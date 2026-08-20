@@ -1,0 +1,682 @@
+basePath: /
+definitions:
+  domain.Article:
+    properties:
+      comments:
+        items:
+          $ref: '#/definitions/domain.Comment'
+        type: array
+      cover_url:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      media:
+        items:
+          $ref: '#/definitions/domain.Media'
+        type: array
+      status:
+        $ref: '#/definitions/domain.ArticleStatus'
+      text:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+    type: object
+  domain.ArticlePreview:
+    properties:
+      cover_url:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      status:
+        $ref: '#/definitions/domain.ArticleStatus'
+      title:
+        type: string
+      updated_by:
+        type: string
+    type: object
+  domain.ArticleStatus:
+    enum:
+    - published
+    - edited
+    - deleted
+    type: string
+    x-enum-varnames:
+    - ArticleStatusPublished
+    - ArticleStatusEdited
+    - ArticleStatusDeleted
+  domain.Comment:
+    properties:
+      article_id:
+        type: integer
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: integer
+      parent_id:
+        type: integer
+      replies:
+        items:
+          $ref: '#/definitions/domain.Comment'
+        type: array
+      text:
+        type: string
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+    type: object
+  domain.Media:
+    properties:
+      article_id:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      sort_order:
+        type: integer
+      type:
+        type: string
+      url:
+        type: string
+    type: object
+  dto.CreateArticleRequest:
+    properties:
+      cover_url:
+        type: string
+      description:
+        type: string
+      media:
+        items:
+          $ref: '#/definitions/dto.MediaRequest'
+        type: array
+      text:
+        type: string
+      title:
+        type: string
+    type: object
+  dto.CreateCommentRequest:
+    properties:
+      parent_id:
+        type: integer
+      text:
+        type: string
+    type: object
+  dto.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  dto.MeResponse:
+    properties:
+      articles:
+        items:
+          $ref: '#/definitions/domain.ArticlePreview'
+        type: array
+      login:
+        type: string
+    type: object
+  dto.MediaRequest:
+    properties:
+      type:
+        type: string
+      url:
+        type: string
+    type: object
+  dto.UpdateArticleRequest:
+    properties:
+      cover_url:
+        type: string
+      description:
+        type: string
+      media:
+        items:
+          $ref: '#/definitions/dto.MediaRequest'
+        type: array
+      text:
+        type: string
+      title:
+        type: string
+    type: object
+  dto.UpdateCommentRequest:
+    properties:
+      text:
+        type: string
+    type: object
+  dto.UploadResponse:
+    properties:
+      media:
+        items:
+          $ref: '#/definitions/domain.Media'
+        type: array
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API для сервиса статей и комментариев
+  title: Articles Service API
+  version: "1.0"
+paths:
+  /api/admin/articles/{id}:
+    delete:
+      description: Позволяет администратору удалить любую статью
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: 'Админ: удалить любую статью'
+      tags:
+      - Admin
+    put:
+      consumes:
+      - application/json
+      description: Позволяет администратору обновить статью, игнорируя проверку владельца
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Данные статьи
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateArticleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: 'Админ: обновить любую статью'
+      tags:
+      - Admin
+  /api/admin/comments/{id}:
+    delete:
+      description: Позволяет администратору удалить любой комментарий
+      parameters:
+      - description: ID комментария
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: 'Админ: удалить любой комментарий'
+      tags:
+      - Admin
+  /api/articles:
+    get:
+      description: Возвращает список всех опубликованных статей в укороченном виде
+      parameters:
+      - description: Лимит (по умолчанию 20)
+        in: query
+        name: limit
+        type: integer
+      - description: Смещение (по умолчанию 0)
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.ArticlePreview'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Получить все статьи (Лента)
+      tags:
+      - Articles
+    post:
+      consumes:
+      - application/json
+      description: Создаёт новую статью от лица пользователя
+      parameters:
+      - description: Данные статьи
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateArticleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Создать статью
+      tags:
+      - Articles
+  /api/articles/{id}:
+    delete:
+      description: Удаляет статью (только если вы автор). Возвращает сообщение.
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Удалить свою статью
+      tags:
+      - Articles
+    get:
+      description: Возвращает полную статью со всеми медиа и деревом комментариев
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Получить статью по ID
+      tags:
+      - Articles
+    put:
+      consumes:
+      - application/json
+      description: Обновляет статью (только если вы автор)
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новые данные статьи
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateArticleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Обновить свою статью
+      tags:
+      - Articles
+  /api/articles/{id}/comments:
+    get:
+      description: Возвращает дерево комментариев для указанной статьи
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Comment'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Получить комментарии статьи
+      tags:
+      - Comments
+    post:
+      consumes:
+      - application/json
+      description: Создаёт корневой комментарий к статье или ответ на другой комментарий
+        (если передан parent_id)
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Данные комментария
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateCommentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Comment'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Создать комментарий
+      tags:
+      - Comments
+  /api/articles/search:
+    get:
+      description: Ищет статьи по заголовку и описанию
+      parameters:
+      - description: Поисковый запрос
+        in: query
+        name: query
+        required: true
+        type: string
+      - description: Лимит (по умолчанию 20)
+        in: query
+        name: limit
+        type: integer
+      - description: Смещение (по умолчанию 0)
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.ArticlePreview'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Поиск статей
+      tags:
+      - Articles
+  /api/comments/{id}:
+    delete:
+      description: Удаляет комментарий (только для автора)
+      parameters:
+      - description: ID комментария
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Удалить комментарий
+      tags:
+      - Comments
+    put:
+      consumes:
+      - application/json
+      description: Изменяет текст комментария (только для автора)
+      parameters:
+      - description: ID комментария
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новый текст
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateCommentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Comment'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Обновить комментарий
+      tags:
+      - Comments
+  /api/me:
+    get:
+      description: Возвращает логин текущего пользователя и все его статьи
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MeResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Мой профиль
+      tags:
+      - User
+  /api/upload:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Загружает файлы (картинки, видео) и возвращает массив ссылок
+      parameters:
+      - description: Файлы для загрузки
+        in: formData
+        name: files
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.UploadResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Загрузить файлы
+      tags:
+      - Upload
+  /ping:
+    get:
+      description: Возвращает статус 200 если сервер работает
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Проверка доступности сервера
+      tags:
+      - System
+securityDefinitions:
+  LoginAuth:
+    in: header
+    name: Login
+    type: apiKey
+swagger: "2.0"

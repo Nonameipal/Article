@@ -35,7 +35,7 @@ func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) (
 	rows, err := r.db.Query(ctx, `
 		SELECT id, article_id, type, url, sort_order, created_at
 		FROM article_media
-		WHERE article_id = $1
+		WHERE article_id = $1 AND deleted_at IS NULL
 		ORDER BY sort_order, id`, articleID)
 	if err != nil {
 		return nil, err
@@ -54,6 +54,6 @@ func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) (
 }
 
 func (r *mediaRepository) DeleteByArticleID(ctx context.Context, articleID int64) error {
-	_, err := r.db.Exec(ctx, `DELETE FROM article_media WHERE article_id = $1`, articleID)
+	_, err := r.db.Exec(ctx, `UPDATE article_media SET deleted_at = NOW() WHERE article_id = $1 AND deleted_at IS NULL`, articleID)
 	return err
 }

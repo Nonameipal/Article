@@ -1,0 +1,11 @@
+.git
+.env.local
+uploads/
+postgres_data/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out

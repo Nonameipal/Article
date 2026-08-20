@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS article_media (
     type VARCHAR(10) NOT NULL,
     url TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULxT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ,
     CONSTRAINT article_media_type_check CHECK (type IN ('image', 'video')),
     CONSTRAINT article_media_url_not_empty CHECK (length(btrim(url)) > 0),
     CONSTRAINT article_media_sort_order_check CHECK (sort_order > 0)

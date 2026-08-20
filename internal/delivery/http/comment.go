@@ -8,6 +8,18 @@ import (
 	"github.com/gorilla/mux"
 )
 
+// @Summary Создать комментарий
+// @Description Создаёт корневой комментарий к статье или ответ на другой комментарий (если передан parent_id)
+// @Tags Comments
+// @Accept json
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID статьи"
+// @Param input body dto.CreateCommentRequest true "Данные комментария"
+// @Success 201 {object} domain.Comment
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Router /api/articles/{id}/comments [post]
 func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
@@ -32,6 +44,14 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, comment)
 }
 
+// @Summary Получить комментарии статьи
+// @Description Возвращает дерево комментариев для указанной статьи
+// @Tags Comments
+// @Produce json
+// @Param id path int true "ID статьи"
+// @Success 200 {array} domain.Comment
+// @Failure 400 {object} dto.ErrorResponse
+// @Router /api/articles/{id}/comments [get]
 func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 	articleID, err := parseArticleID(r)
 	if err != nil {
@@ -46,6 +66,19 @@ func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, comments)
 }
 
+// @Summary Обновить комментарий
+// @Description Изменяет текст комментария (только для автора)
+// @Tags Comments
+// @Accept json
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID комментария"
+// @Param input body dto.UpdateCommentRequest true "Новый текст"
+// @Success 200 {object} domain.Comment
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 403 {object} dto.ErrorResponse
+// @Router /api/comments/{id} [put]
 func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
@@ -70,6 +103,16 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, comment)
 }
 
+// @Summary Удалить комментарий
+// @Description Удаляет комментарий (только для автора)
+// @Tags Comments
+// @Security LoginAuth
+// @Param id path int true "ID комментария"
+// @Success 204
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 403 {object} dto.ErrorResponse
+// @Router /api/comments/{id} [delete]
 func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {

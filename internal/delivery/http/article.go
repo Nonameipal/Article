@@ -11,10 +11,27 @@ import (
 	"github.com/gorilla/mux"
 )
 
+// @Summary Проверка доступности сервера
+// @Description Возвращает статус 200 если сервер работает
+// @Tags System
+// @Produce json
+// @Success 200 {object} map[string]string
+// @Router /ping [get]
 func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
+// @Summary Создать статью
+// @Description Создаёт новую статью от лица пользователя
+// @Tags Articles
+// @Accept json
+// @Produce json
+// @Security LoginAuth
+// @Param input body dto.CreateArticleRequest true "Данные статьи"
+// @Success 201 {object} domain.Article
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Router /api/articles [post]
 func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
@@ -37,6 +54,15 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, article)
 }
 
+// @Summary Получить все статьи (Лента)
+// @Description Возвращает список всех опубликованных статей в укороченном виде
+// @Tags Articles
+// @Produce json
+// @Param limit query int false "Лимит (по умолчанию 20)"
+// @Param offset query int false "Смещение (по умолчанию 0)"
+// @Success 200 {array} domain.ArticlePreview
+// @Failure 400 {object} dto.ErrorResponse
+// @Router /api/articles [get]
 func (h *Handler) GetAllArticles(w http.ResponseWriter, r *http.Request) {
 	limit, offset, err := parsePagination(r)
 	if err != nil {
@@ -51,6 +77,15 @@ func (h *Handler) GetAllArticles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, articles)
 }
 
+// @Summary Получить статью по ID
+// @Description Возвращает полную статью со всеми медиа и деревом комментариев
+// @Tags Articles
+// @Produce json
+// @Param id path int true "ID статьи"
+// @Success 200 {object} domain.Article
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 404 {object} dto.ErrorResponse
+// @Router /api/articles/{id} [get]
 func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
@@ -72,6 +107,16 @@ func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, article)
 }
 
+// @Summary Поиск статей
+// @Description Ищет статьи по заголовку и описанию
+// @Tags Articles
+// @Produce json
+// @Param query query string true "Поисковый запрос"
+// @Param limit query int false "Лимит (по умолчанию 20)"
+// @Param offset query int false "Смещение (по умолчанию 0)"
+// @Success 200 {array} domain.ArticlePreview
+// @Failure 400 {object} dto.ErrorResponse
+// @Router /api/articles/search [get]
 func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get("query"))
 	limit, offset, err := parsePagination(r)
@@ -87,6 +132,19 @@ func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, articles)
 }
 
+// @Summary Обновить свою статью
+// @Description Обновляет статью (только если вы автор)
+// @Tags Articles
+// @Accept json
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID статьи"
+// @Param input body dto.UpdateArticleRequest true "Новые данные статьи"
+// @Success 200 {object} domain.Article
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 403 {object} dto.ErrorResponse
+// @Router /api/articles/{id} [put]
 func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
@@ -113,6 +171,17 @@ func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, article)
 }
 
+// @Summary Удалить свою статью
+// @Description Удаляет статью (только если вы автор). Возвращает сообщение.
+// @Tags Articles
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID статьи"
+// @Success 200 {object} map[string]string
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 403 {object} dto.ErrorResponse
+// @Router /api/articles/{id} [delete]
 func (h *Handler) DeleteArticle(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {

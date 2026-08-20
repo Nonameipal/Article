@@ -14,6 +14,16 @@ import (
 	"Post/internal/service"
 )
 
+// @title Articles Service API
+// @version 1.0
+// @description API для сервиса статей и комментариев
+// @host localhost:8080
+// @BasePath /
+
+// @securityDefinitions.apikey LoginAuth
+// @in header
+// @name Login
+
 func Run() error {
 	log := logger.GetLogger()
 	if err := configs.Load(); err != nil {

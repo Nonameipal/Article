@@ -3,11 +3,15 @@ package http
 import (
 	"net/http"
 
+	_ "Post/docs"
 	"github.com/gorilla/mux"
+	httpSwagger "github.com/swaggo/http-swagger"
 )
 
 func (h *Handler) InitRoutes() error {
 	r := mux.NewRouter()
+	r.PathPrefix("/swagger/").Handler(httpSwagger.WrapHandler)
+	
 	r.HandleFunc("/ping", h.ping).Methods(http.MethodGet)
 
 	api := r.PathPrefix("/api").Subrouter()

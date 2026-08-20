@@ -6,6 +6,14 @@ import (
 	"Post/internal/errs"
 )
 
+// @Summary Мой профиль
+// @Description Возвращает логин текущего пользователя и все его статьи
+// @Tags User
+// @Produce json
+// @Security LoginAuth
+// @Success 200 {object} dto.MeResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Router /api/me [get]
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
