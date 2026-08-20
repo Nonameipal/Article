@@ -1,0 +1,54 @@
+package http
+
+import (
+	"errors"
+	"net/http"
+
+	"Post/internal/errs"
+	"Post/internal/logger"
+	"Post/internal/service/ports"
+	"github.com/gorilla/mux"
+)
+
+type Handler struct {
+	router         *mux.Router
+	articleService ports.ArticleService
+	commentService ports.CommentService
+	authService    ports.AuthService
+}
+
+func NewHandler(articleService ports.ArticleService, commentService ports.CommentService, authService ports.AuthService) *Handler {
+	return &Handler{
+		articleService: articleService,
+		commentService: commentService,
+		authService:    authService,
+	}
+}
+
+func (h *Handler) GetRouter() *mux.Router {
+	return h.router
+}
+
+func (h *Handler) handleError(w http.ResponseWriter, err error) {
+	status := http.StatusInternalServerError
+	message := "internal server error"
+
+	switch {
+	case errors.Is(err, errs.ErrInvalidRequestBody), errors.Is(err, errs.ErrInvalidFieldValue), errors.Is(err, errs.ErrInvalidID), errors.Is(err, errs.ErrParentArticleMismatch):
+		status = http.StatusBadRequest
+		message = err.Error()
+	case errors.Is(err, errs.ErrInvalidToken), errors.Is(err, errs.ErrIncorrectUsernamePassword):
+		status = http.StatusUnauthorized
+		message = err.Error()
+	case errors.Is(err, errs.ErrAccessDenied):
+		status = http.StatusForbidden
+		message = err.Error()
+	case errors.Is(err, errs.ErrUserNotFound), errors.Is(err, errs.ErrArticleNotFound), errors.Is(err, errs.ErrCommentNotFound), errors.Is(err, errs.ErrParentCommentNotFound):
+		status = http.StatusNotFound
+		message = err.Error()
+	default:
+		logger.GetLogger().Error().Err(err).Msg("request failed")
+	}
+
+	writeJSON(w, status, map[string]string{"error": message})
+}

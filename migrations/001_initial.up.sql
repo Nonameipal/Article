@@ -1,0 +1,57 @@
+-- CREATE TABLE IF NOT EXISTS users (
+--     id SERIAL PRIMARY KEY,
+--     login VARCHAR(255) NOT NULL UNIQUE,
+--     password TEXT NOT NULL,
+--     role VARCHAR(20) NOT NULL DEFAULT 'USER',
+--     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+--     CONSTRAINT users_login_not_empty CHECK (length(btrim(login)) > 0),
+--     CONSTRAINT users_password_not_empty CHECK (length(btrim(password)) > 0),
+--     CONSTRAINT users_role_check CHECK (role IN ('USER', 'ADMIN'))
+-- );
+
+-- CREATE TABLE IF NOT EXISTS articles (
+--     id SERIAL PRIMARY KEY,
+--     author_id BIGINT NOT NULL REFERENCES users(id),
+--     title VARCHAR(255) NOT NULL,
+--     description TEXT NOT NULL,
+--     text TEXT NOT NULL,
+--     status VARCHAR(20) NOT NULL DEFAULT 'published',
+--     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+--     updated_at TIMESTAMPTZ,
+--     CONSTRAINT articles_title_not_empty CHECK (length(btrim(title)) > 0),
+--     CONSTRAINT articles_description_not_empty CHECK (length(btrim(description)) > 0),
+--     CONSTRAINT articles_text_not_empty CHECK (length(btrim(text)) > 0),
+--     CONSTRAINT articles_status_check CHECK (status IN ('published', 'edited'))
+-- );
+
+-- CREATE TABLE IF NOT EXISTS article_media (
+--     id SERIAL PRIMARY KEY,
+--     article_id BIGINT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+--     type VARCHAR(10) NOT NULL,
+--     url TEXT NOT NULL,
+--     sort_order INTEGER NOT NULL DEFAULT 1,
+--     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+--     CONSTRAINT article_media_type_check CHECK (type IN ('image', 'video')),
+--     CONSTRAINT article_media_url_not_empty CHECK (length(btrim(url)) > 0),
+--     CONSTRAINT article_media_sort_order_check CHECK (sort_order > 0)
+-- );
+
+-- CREATE TABLE IF NOT EXISTS comments (
+--     id SERIAL PRIMARY KEY,
+--     article_id BIGINT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+--     user_id BIGINT NOT NULL REFERENCES users(id),
+--     parent_id BIGINT REFERENCES comments(id) ON DELETE CASCADE,
+--     text TEXT NOT NULL,
+--     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+--     updated_at TIMESTAMPTZ,
+--     CONSTRAINT comments_text_not_empty CHECK (length(btrim(text)) > 0)
+-- );
+
+-- CREATE INDEX IF NOT EXISTS idx_articles_author_id ON articles(author_id);
+-- CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC);
+-- CREATE INDEX IF NOT EXISTS idx_articles_status ON articles(status);
+-- CREATE INDEX IF NOT EXISTS idx_article_media_article_id ON article_media(article_id);
+-- CREATE INDEX IF NOT EXISTS idx_comments_article_id ON comments(article_id);
+-- CREATE INDEX IF NOT EXISTS idx_comments_user_id ON comments(user_id);
+-- CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id);
+-- CREATE INDEX IF NOT EXISTS idx_users_login ON users(login);

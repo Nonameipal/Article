@@ -1,0 +1,59 @@
+package repository
+
+import (
+	"context"
+
+	"Post/internal/domain"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type mediaRepository struct {
+	db *pgxpool.Pool
+}
+
+func NewMediaRepository(db *pgxpool.Pool) *mediaRepository {
+	return &mediaRepository{db: db}
+}
+
+func (r *mediaRepository) CreateMany(ctx context.Context, media []domain.Media) error {
+	if len(media) == 0 {
+		return nil
+	}
+
+	for _, item := range media {
+		_, err := r.db.Exec(ctx, `
+			INSERT INTO article_media (article_id, type, url, sort_order)
+			VALUES ($1, $2, $3, $4)`, item.ArticleID, item.Type, item.URL, item.SortOrder)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Media, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT id, article_id, type, url, sort_order, created_at
+		FROM article_media
+		WHERE article_id = $1
+		ORDER BY sort_order, id`, articleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make([]domain.Media, 0)
+	for rows.Next() {
+		var item domain.Media
+		if err := rows.Scan(&item.ID, &item.ArticleID, &item.Type, &item.URL, &item.SortOrder, &item.CreatedAt); err != nil {
+			return nil, err
+		}
+		result = append(result, item)
+	}
+	return result, rows.Err()
+}
+
+func (r *mediaRepository) DeleteByArticleID(ctx context.Context, articleID int64) error {
+	_, err := r.db.Exec(ctx, `DELETE FROM article_media WHERE article_id = $1`, articleID)
+	return err
+}

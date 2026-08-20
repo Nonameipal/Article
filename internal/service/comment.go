@@ -1,0 +1,121 @@
+package service
+
+import (
+	"context"
+	"strings"
+
+	"Post/internal/domain"
+	"Post/internal/errs"
+	"Post/internal/service/ports"
+)
+
+type commentService struct {
+	repo        ports.CommentRepository
+	articleRepo ports.ArticleRepository
+}
+
+func NewCommentService(repo ports.CommentRepository, articleRepo ports.ArticleRepository) ports.CommentService {
+	return &commentService{repo: repo, articleRepo: articleRepo}
+}
+
+func (s *commentService) CreateComment(ctx context.Context, userID, articleID int64, parentID *int64, text string) (*domain.Comment, error) {
+	if userID <= 0 || articleID <= 0 {
+		return nil, errs.ErrInvalidID
+	}
+	if strings.TrimSpace(text) == "" {
+		return nil, errs.ErrInvalidFieldValue
+	}
+	if _, err := s.articleRepo.GetByID(ctx, articleID); err != nil {
+		return nil, err
+	}
+	if parentID != nil {
+		parent, err := s.repo.GetByID(ctx, *parentID)
+		if err != nil {
+			return nil, errs.ErrParentCommentNotFound
+		}
+		if parent.ArticleID != articleID {
+			return nil, errs.ErrParentArticleMismatch
+		}
+	}
+
+	comment := &domain.Comment{
+		ArticleID: articleID,
+		UserID:    userID,
+		ParentID:  parentID,
+		Text:      strings.TrimSpace(text),
+	}
+	if err := s.repo.Create(ctx, comment); err != nil {
+		return nil, err
+	}
+	return comment, nil
+}
+
+func (s *commentService) GetArticleComments(ctx context.Context, articleID int64) ([]domain.Comment, error) {
+	if articleID <= 0 {
+		return nil, errs.ErrInvalidID
+	}
+	if _, err := s.articleRepo.GetByID(ctx, articleID); err != nil {
+		return nil, err
+	}
+	comments, err := s.repo.GetByArticleID(ctx, articleID)
+	if err != nil {
+		return nil, err
+	}
+	return buildCommentTree(comments), nil
+}
+
+func (s *commentService) UpdateComment(ctx context.Context, userID, id int64, text string) (*domain.Comment, error) {
+	if userID <= 0 || id <= 0 {
+		return nil, errs.ErrInvalidID
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return nil, errs.ErrInvalidFieldValue
+	}
+	comment, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if comment.UserID != userID {
+		return nil, errs.ErrAccessDenied
+	}
+	comment.Text = text
+	if err := s.repo.Update(ctx, comment); err != nil {
+		return nil, err
+	}
+	return comment, nil
+}
+
+func (s *commentService) DeleteComment(ctx context.Context, userID, id int64) error {
+	if userID <= 0 || id <= 0 {
+		return errs.ErrInvalidID
+	}
+	comment, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if comment.UserID != userID {
+		return errs.ErrAccessDenied
+	}
+	return s.repo.Delete(ctx, id)
+}
+
+func buildCommentTree(comments []domain.Comment) []domain.Comment {
+	children := make(map[int64][]domain.Comment)
+	roots := make([]domain.Comment, 0)
+	for _, comment := range comments {
+		if comment.ParentID == nil {
+			roots = append(roots, comment)
+			continue
+		}
+		children[*comment.ParentID] = append(children[*comment.ParentID], comment)
+	}
+	var attach func([]domain.Comment) []domain.Comment
+	attach = func(items []domain.Comment) []domain.Comment {
+		for i := range items {
+			items[i].Replies = attach(children[items[i].ID])
+		}
+		return items
+	}
+	return attach(roots)
+}
