@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 
 	"Post/internal/domain"
 	"Post/internal/errs"
@@ -17,10 +16,9 @@ func NewAuthService(repo ports.AuthRepository) ports.AuthService {
 	return &authService{repo: repo}
 }
 
-func (s *authService) SignIn(ctx context.Context, login, password string) (*domain.User, error) {
-	login = strings.TrimSpace(login)
-	if login == "" || password == "" {
-		return nil, errs.ErrIncorrectUsernamePassword
+func (s *authService) CheckUser(ctx context.Context, id int64) (*domain.User, error) {
+	if id <= 0 {
+		return nil, errs.ErrUserNotAuthenticated
 	}
-	return s.repo.AuthenticateUser(ctx, login, password)
+	return s.repo.GetUserByID(ctx, id)
 }

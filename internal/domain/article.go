@@ -7,11 +7,13 @@ type ArticleStatus string
 const (
 	ArticleStatusPublished ArticleStatus = "published"
 	ArticleStatusEdited    ArticleStatus = "edited"
+	ArticleStatusDeleted   ArticleStatus = "deleted"
 )
 
 type Article struct {
 	ID          int64         `json:"id"`
 	AuthorID    int64         `json:"author_id"`
+	AuthorName  string        `json:"author_name"`
 	Title       string        `json:"title"`
 	Description string        `json:"description"`
 	Text        string        `json:"text"`

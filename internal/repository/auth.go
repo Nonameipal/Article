@@ -18,16 +18,15 @@ func NewAuthRepository(db *pgxpool.Pool) *authRepository {
 	return &authRepository{db: db}
 }
 
-func (r *authRepository) AuthenticateUser(ctx context.Context, login, password string) (*domain.User, error) {
+func (r *authRepository) GetUserByID(ctx context.Context, id int64) (*domain.User, error) {
 	var user domain.User
 	err := r.db.QueryRow(ctx, `
-		SELECT id, login, role
+		SELECT id, name
 		FROM users
-		WHERE login = $1
-		  AND password = $2`, login, password,
-	).Scan(&user.ID, &user.Login, &user.Role)
+		WHERE id = $1`, id,
+	).Scan(&user.ID, &user.Name)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, errs.ErrIncorrectUsernamePassword
+		return nil, errs.ErrUserNotFound
 	}
 	if err != nil {
 		return nil, err

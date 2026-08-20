@@ -3,7 +3,7 @@ package http
 import (
 	"context"
 	"net/http"
-	"strings"
+	"strconv"
 
 	"Post/internal/errs"
 )
@@ -11,22 +11,25 @@ import (
 type contextKey string
 
 const (
-	userIDKey contextKey = "user_id"
-	roleKey   contextKey = "role"
+	userIDKey   contextKey = "user_id"
+	userNameKey contextKey = "user_name"
 )
 
 func (h *Handler) checkUserAuthentication(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		login := strings.TrimSpace(r.Header.Get("X-Login"))
-		password := r.Header.Get("X-Password")
-		user, err := h.authService.SignIn(r.Context(), login, password)
+		userID, err := strconv.ParseInt(r.Header.Get("UserID"), 10, 64)
+		if err != nil || userID <= 0 {
+			h.handleError(w, errs.ErrUserNotAuthenticated)
+			return
+		}
+		user, err := h.authService.CheckUser(r.Context(), userID)
 		if err != nil {
 			h.handleError(w, err)
 			return
 		}
 
 		ctx := context.WithValue(r.Context(), userIDKey, user.ID)
-		ctx = context.WithValue(ctx, roleKey, user.Role)
+		ctx = context.WithValue(ctx, userNameKey, user.Name)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -36,18 +39,7 @@ func currentUserID(ctx context.Context) (int64, bool) {
 	return value, ok && value > 0
 }
 
-func currentUserRole(ctx context.Context) (string, bool) {
-	value, ok := ctx.Value(roleKey).(string)
+func currentUserName(ctx context.Context) (string, bool) {
+	value, ok := ctx.Value(userNameKey).(string)
 	return value, ok && value != ""
-}
-
-func (h *Handler) checkIsAdmin(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		role, ok := currentUserRole(r.Context())
-		if !ok || role != "ADMIN" {
-			h.handleError(w, errs.ErrAccessDenied)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }

@@ -30,5 +30,5 @@ type CommentRepository interface {
 }
 
 type AuthRepository interface {
-	AuthenticateUser(ctx context.Context, login, password string) (*domain.User, error)
+	GetUserByID(ctx context.Context, id int64) (*domain.User, error)
 }

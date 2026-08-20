@@ -37,7 +37,7 @@ func (h *Handler) handleError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errs.ErrInvalidRequestBody), errors.Is(err, errs.ErrInvalidFieldValue), errors.Is(err, errs.ErrInvalidID), errors.Is(err, errs.ErrParentArticleMismatch):
 		status = http.StatusBadRequest
 		message = err.Error()
-	case errors.Is(err, errs.ErrInvalidToken), errors.Is(err, errs.ErrIncorrectUsernamePassword):
+	case errors.Is(err, errs.ErrUserNotAuthenticated):
 		status = http.StatusUnauthorized
 		message = err.Error()
 	case errors.Is(err, errs.ErrAccessDenied):

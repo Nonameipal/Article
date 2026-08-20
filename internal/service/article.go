@@ -28,6 +28,9 @@ func (s *articleService) CreateArticle(ctx context.Context, authorID int64, titl
 	if title == "" || description == "" || text == "" {
 		return nil, errs.ErrInvalidFieldValue
 	}
+	if err := validateMedia(media); err != nil {
+		return nil, err
+	}
 
 	article := &domain.Article{
 		AuthorID:    authorID,
@@ -45,10 +48,6 @@ func (s *articleService) CreateArticle(ctx context.Context, authorID int64, titl
 		for i := range media {
 			media[i].ArticleID = article.ID
 			media[i].SortOrder = i + 1
-		}
-		if err := validateMedia(media); err != nil {
-			_ = s.repo.Delete(ctx, article.ID)
-			return nil, err
 		}
 		if err := s.mediaRepo.CreateMany(ctx, media); err != nil {
 			_ = s.repo.Delete(ctx, article.ID)

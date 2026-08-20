@@ -26,10 +26,6 @@ func Run() error {
 	}
 	defer database.CloseConnection(db)
 
-	if err := database.RunMigrations(ctx, db, "migrations"); err != nil {
-		return err
-	}
-
 	articleRepo := repository.NewArticleRepository(db)
 	mediaRepo := repository.NewMediaRepository(db)
 	commentRepo := repository.NewCommentRepository(db)

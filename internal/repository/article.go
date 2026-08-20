@@ -30,12 +30,15 @@ func (r *articleRepository) Create(ctx context.Context, article *domain.Article)
 func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Article, error) {
 	article := &domain.Article{}
 	err := r.db.QueryRow(ctx, `
-		SELECT id, author_id, title, description, text, status, created_at, updated_at
-		FROM articles
-		WHERE id = $1`, id,
+		SELECT a.id, a.author_id, u.name, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
+		FROM articles a
+		JOIN users u ON u.id = a.author_id
+		WHERE a.id = $1
+		  AND a.status <> 'deleted'`, id,
 	).Scan(
 		&article.ID,
 		&article.AuthorID,
+		&article.AuthorName,
 		&article.Title,
 		&article.Description,
 		&article.Text,
@@ -54,9 +57,11 @@ func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Arti
 
 func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, author_id, title, description, text, status, created_at, updated_at
-		FROM articles
-		ORDER BY created_at DESC
+		SELECT a.id, a.author_id, u.name, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
+		FROM articles a
+		JOIN users u ON u.id = a.author_id
+		WHERE a.status <> 'deleted'
+		ORDER BY a.created_at DESC
 		LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, err
@@ -69,6 +74,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 		if err := rows.Scan(
 			&article.ID,
 			&article.AuthorID,
+			&article.AuthorName,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -88,12 +94,16 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 
 func (r *articleRepository) Search(ctx context.Context, query string, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, author_id, title, description, text, status, created_at, updated_at
-		FROM articles
-		WHERE title ILIKE '%' || $1 || '%'
-		   OR description ILIKE '%' || $1 || '%'
-		   OR text ILIKE '%' || $1 || '%'
-		ORDER BY created_at DESC
+		SELECT a.id, a.author_id, u.name, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
+		FROM articles a
+		JOIN users u ON u.id = a.author_id
+		WHERE a.status <> 'deleted'
+		  AND (
+			a.title ILIKE '%' || $1 || '%'
+			OR a.description ILIKE '%' || $1 || '%'
+			OR a.text ILIKE '%' || $1 || '%'
+		  )
+		ORDER BY a.created_at DESC
 		LIMIT $2 OFFSET $3`, query, limit, offset)
 	if err != nil {
 		return nil, err
@@ -106,6 +116,7 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 		if err := rows.Scan(
 			&article.ID,
 			&article.AuthorID,
+			&article.AuthorName,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -143,7 +154,12 @@ func (r *articleRepository) Update(ctx context.Context, article *domain.Article)
 }
 
 func (r *articleRepository) Delete(ctx context.Context, id int64) error {
-	commandTag, err := r.db.Exec(ctx, `DELETE FROM articles WHERE id = $1`, id)
+	commandTag, err := r.db.Exec(ctx, `
+		UPDATE articles
+		SET status = $1,
+			updated_at = NOW()
+		WHERE id = $2
+		  AND status <> $1`, domain.ArticleStatusDeleted, id)
 	if err != nil {
 		return err
 	}

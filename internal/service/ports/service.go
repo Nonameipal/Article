@@ -22,5 +22,5 @@ type CommentService interface {
 }
 
 type AuthService interface {
-	SignIn(ctx context.Context, login, password string) (*domain.User, error)
+	CheckUser(ctx context.Context, id int64) (*domain.User, error)
 }

@@ -11,7 +11,7 @@ import (
 func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	userID, ok := currentUserID(r.Context())
 	if !ok {
-		h.handleError(w, errs.ErrInvalidToken)
+		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 	articleID, err := parseArticleID(r)
@@ -49,7 +49,7 @@ func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 	userID, ok := currentUserID(r.Context())
 	if !ok {
-		h.handleError(w, errs.ErrInvalidToken)
+		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 	id, err := parseID(r)
@@ -73,7 +73,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	userID, ok := currentUserID(r.Context())
 	if !ok {
-		h.handleError(w, errs.ErrInvalidToken)
+		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 	id, err := parseID(r)
@@ -89,7 +89,12 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 }
 
 func parseArticleID(r *http.Request) (int64, error) {
-	id, err := parseIDFromValue(mux.Vars(r)["article_id"])
+	vars := mux.Vars(r)
+	value := vars["article_id"]
+	if value == "" {
+		value = vars["id"]
+	}
+	id, err := parseIDFromValue(value)
 	if err != nil {
 		return 0, errs.ErrInvalidID
 	}

@@ -18,7 +18,12 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	userID, ok := currentUserID(r.Context())
 	if !ok {
-		h.handleError(w, errs.ErrInvalidToken)
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
+	}
+	userName, ok := currentUserName(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 
@@ -34,6 +39,7 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
+	article.AuthorName = userName
 	writeJSON(w, http.StatusCreated, article)
 }
 
@@ -83,7 +89,7 @@ func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 	userID, ok := currentUserID(r.Context())
 	if !ok {
-		h.handleError(w, errs.ErrInvalidToken)
+		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 	id, err := parseID(r)
@@ -107,7 +113,7 @@ func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) DeleteArticle(w http.ResponseWriter, r *http.Request) {
 	userID, ok := currentUserID(r.Context())
 	if !ok {
-		h.handleError(w, errs.ErrInvalidToken)
+		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 	id, err := parseID(r)

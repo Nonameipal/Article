@@ -1,12 +1,6 @@
 package domain
 
-const (
-	UserRole  = "USER"
-	AdminRole = "ADMIN"
-)
-
 type User struct {
-	ID    int64  `json:"id"`
-	Login string `json:"login"`
-	Role  string `json:"role"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
