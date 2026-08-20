@@ -12,14 +12,14 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
-	userName, ok := currentUserName(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"id":   userID,
-		"name": userName,
+		"id":    userID,
+		"login": userLogin,
 	})
 }

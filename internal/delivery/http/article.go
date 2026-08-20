@@ -21,7 +21,7 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
-	userName, ok := currentUserName(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -39,7 +39,7 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	article.AuthorName = userName
+	article.CreatedBy = domain.User{ID: userID, Login: userLogin}
 	writeJSON(w, http.StatusCreated, article)
 }
 

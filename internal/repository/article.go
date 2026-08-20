@@ -30,7 +30,7 @@ func (r *articleRepository) Create(ctx context.Context, article *domain.Article)
 func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Article, error) {
 	article := &domain.Article{}
 	err := r.db.QueryRow(ctx, `
-		SELECT a.id, a.author_id, u.name, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
+		SELECT a.id, a.author_id, u.login, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON u.id = a.author_id
 		WHERE a.id = $1
@@ -38,7 +38,7 @@ func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Arti
 	).Scan(
 		&article.ID,
 		&article.AuthorID,
-		&article.AuthorName,
+		&article.CreatedBy.Login,
 		&article.Title,
 		&article.Description,
 		&article.Text,
@@ -52,12 +52,13 @@ func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Arti
 	if err != nil {
 		return nil, err
 	}
+	article.CreatedBy.ID = article.AuthorID
 	return article, nil
 }
 
 func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, a.author_id, u.name, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
+		SELECT a.id, a.author_id, u.login, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON u.id = a.author_id
 		WHERE a.status <> 'deleted'
@@ -74,7 +75,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 		if err := rows.Scan(
 			&article.ID,
 			&article.AuthorID,
-			&article.AuthorName,
+			&article.CreatedBy.Login,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -84,6 +85,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 		); err != nil {
 			return nil, err
 		}
+		article.CreatedBy.ID = article.AuthorID
 		articles = append(articles, article)
 	}
 	if err := rows.Err(); err != nil {
@@ -94,7 +96,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 
 func (r *articleRepository) Search(ctx context.Context, query string, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, a.author_id, u.name, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
+		SELECT a.id, a.author_id, u.login, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON u.id = a.author_id
 		WHERE a.status <> 'deleted'
@@ -116,7 +118,7 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 		if err := rows.Scan(
 			&article.ID,
 			&article.AuthorID,
-			&article.AuthorName,
+			&article.CreatedBy.Login,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -126,6 +128,7 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 		); err != nil {
 			return nil, err
 		}
+		article.CreatedBy.ID = article.AuthorID
 		articles = append(articles, article)
 	}
 	if err := rows.Err(); err != nil {

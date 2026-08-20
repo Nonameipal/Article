@@ -13,7 +13,7 @@ const (
 type Article struct {
 	ID          int64         `json:"id"`
 	AuthorID    int64         `json:"author_id"`
-	AuthorName  string        `json:"author_name"`
+	CreatedBy   User          `json:"created_by"`
 	Title       string        `json:"title"`
 	Description string        `json:"description"`
 	Text        string        `json:"text"`

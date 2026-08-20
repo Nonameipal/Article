@@ -21,10 +21,10 @@ func NewAuthRepository(db *pgxpool.Pool) *authRepository {
 func (r *authRepository) GetUserByID(ctx context.Context, id int64) (*domain.User, error) {
 	var user domain.User
 	err := r.db.QueryRow(ctx, `
-		SELECT id, name
+		SELECT id, login
 		FROM users
 		WHERE id = $1`, id,
-	).Scan(&user.ID, &user.Name)
+	).Scan(&user.ID, &user.Login)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errs.ErrUserNotFound
 	}

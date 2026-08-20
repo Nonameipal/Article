@@ -11,8 +11,8 @@ import (
 type contextKey string
 
 const (
-	userIDKey   contextKey = "user_id"
-	userNameKey contextKey = "user_name"
+	userIDKey    contextKey = "user_id"
+	userLoginKey contextKey = "user_login"
 )
 
 func (h *Handler) checkUserAuthentication(next http.Handler) http.Handler {
@@ -26,11 +26,11 @@ func (h *Handler) checkUserAuthentication(next http.Handler) http.Handler {
 		if err != nil {
 			h.handleError(w, err)
 			return
-		}
+	}
 
-		ctx := context.WithValue(r.Context(), userIDKey, user.ID)
-		ctx = context.WithValue(ctx, userNameKey, user.Name)
-		next.ServeHTTP(w, r.WithContext(ctx))
+	ctx := context.WithValue(r.Context(), userIDKey, user.ID)
+	ctx = context.WithValue(ctx, userLoginKey, user.Login)
+	next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
@@ -39,7 +39,7 @@ func currentUserID(ctx context.Context) (int64, bool) {
 	return value, ok && value > 0
 }
 
-func currentUserName(ctx context.Context) (string, bool) {
-	value, ok := ctx.Value(userNameKey).(string)
+func currentUserLogin(ctx context.Context) (string, bool) {
+	value, ok := ctx.Value(userLoginKey).(string)
 	return value, ok && value != ""
 }
