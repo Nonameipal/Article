@@ -14,12 +14,21 @@ type Handler struct {
 	router         *mux.Router
 	articleService ports.ArticleService
 	commentService ports.CommentService
+	adminService   ports.AdminService
+	userService    ports.UserService
 }
 
-func NewHandler(articleService ports.ArticleService, commentService ports.CommentService) *Handler {
+func NewHandler(
+	articleService ports.ArticleService,
+	commentService ports.CommentService,
+	adminService ports.AdminService,
+	userService ports.UserService,
+) *Handler {
 	return &Handler{
 		articleService: articleService,
 		commentService: commentService,
+		adminService:   adminService,
+		userService:    userService,
 	}
 }
 

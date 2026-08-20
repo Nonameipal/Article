@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS comments (
     id SERIAL PRIMARY KEY,
     article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
     created_by VARCHAR(255) NOT NULL,
+    updated_by VARCHAR(255),
     parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,
     text TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

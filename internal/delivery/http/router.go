@@ -11,6 +11,7 @@ func (h *Handler) InitRoutes() error {
 	r.HandleFunc("/ping", h.ping).Methods(http.MethodGet)
 
 	api := r.PathPrefix("/api").Subrouter()
+
 	api.HandleFunc("/articles", h.GetAllArticles).Methods(http.MethodGet)
 	api.HandleFunc("/articles/search", h.SearchArticles).Methods(http.MethodGet)
 	api.HandleFunc("/articles/{id}", h.GetArticleByID).Methods(http.MethodGet)
@@ -25,6 +26,12 @@ func (h *Handler) InitRoutes() error {
 	protected.HandleFunc("/articles/{id}/comments", h.CreateComment).Methods(http.MethodPost)
 	protected.HandleFunc("/comments/{id}", h.UpdateComment).Methods(http.MethodPut)
 	protected.HandleFunc("/comments/{id}", h.DeleteComment).Methods(http.MethodDelete)
+
+	admin := api.PathPrefix("/admin").Subrouter()
+	admin.Use(h.checkAdminAccess)
+	admin.HandleFunc("/articles/{id}", h.AdminUpdateArticle).Methods(http.MethodPut)
+	admin.HandleFunc("/articles/{id}", h.AdminDeleteArticle).Methods(http.MethodDelete)
+	admin.HandleFunc("/comments/{id}", h.AdminDeleteComment).Methods(http.MethodDelete)
 
 	h.router = r
 	return nil

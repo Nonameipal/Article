@@ -30,13 +30,14 @@ func (r *articleRepository) Create(ctx context.Context, article *domain.Article)
 func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Article, error) {
 	article := &domain.Article{}
 	err := r.db.QueryRow(ctx, `
-		SELECT id, created_by, title, description, text, status, created_at, updated_at
+		SELECT id, created_by, updated_by, title, description, text, status, created_at, updated_at
 		FROM articles
 		WHERE id = $1
 		  AND status <> 'deleted'`, id,
 	).Scan(
 		&article.ID,
 		&article.CreatedBy,
+		&article.UpdatedBy,
 		&article.Title,
 		&article.Description,
 		&article.Text,
@@ -55,7 +56,7 @@ func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Arti
 
 func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, created_by, title, description, text, status, created_at, updated_at
+		SELECT id, created_by, updated_by, title, description, text, status, created_at, updated_at
 		FROM articles
 		WHERE status <> 'deleted'
 		ORDER BY created_at DESC
@@ -71,6 +72,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 		if err := rows.Scan(
 			&article.ID,
 			&article.CreatedBy,
+			&article.UpdatedBy,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -90,7 +92,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 
 func (r *articleRepository) Search(ctx context.Context, query string, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, created_by, title, description, text, status, created_at, updated_at
+		SELECT id, created_by, updated_by, title, description, text, status, created_at, updated_at
 		FROM articles
 		WHERE status <> 'deleted'
 		  AND (
@@ -111,6 +113,7 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 		if err := rows.Scan(
 			&article.ID,
 			&article.CreatedBy,
+			&article.UpdatedBy,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -135,9 +138,10 @@ func (r *articleRepository) Update(ctx context.Context, article *domain.Article)
 			description = $2,
 			text = $3,
 			status = $4,
+			updated_by = $5,
 			updated_at = NOW()
-		WHERE id = $5`,
-		article.Title, article.Description, article.Text, article.Status, article.ID)
+		WHERE id = $6`,
+		article.Title, article.Description, article.Text, article.Status, article.UpdatedBy, article.ID)
 	if err != nil {
 		return err
 	}

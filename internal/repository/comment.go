@@ -30,7 +30,7 @@ func (r *commentRepository) Create(ctx context.Context, comment *domain.Comment)
 func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comment, error) {
 	comment := &domain.Comment{}
 	err := r.db.QueryRow(ctx, `
-		SELECT id, article_id, created_by, parent_id, text, created_at, updated_at
+		SELECT id, article_id, created_by, updated_by, parent_id, text, created_at, updated_at
 		FROM comments
 		WHERE id = $1
 		  AND deleted_at IS NULL`, id,
@@ -38,6 +38,7 @@ func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comm
 		&comment.ID,
 		&comment.ArticleID,
 		&comment.CreatedBy,
+		&comment.UpdatedBy,
 		&comment.ParentID,
 		&comment.Text,
 		&comment.CreatedAt,
@@ -54,7 +55,7 @@ func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comm
 
 func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Comment, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, article_id, created_by, parent_id, text, created_at, updated_at
+		SELECT id, article_id, created_by, updated_by, parent_id, text, created_at, updated_at
 		FROM comments
 		WHERE article_id = $1
 		  AND deleted_at IS NULL
@@ -71,6 +72,7 @@ func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64)
 			&comment.ID,
 			&comment.ArticleID,
 			&comment.CreatedBy,
+			&comment.UpdatedBy,
 			&comment.ParentID,
 			&comment.Text,
 			&comment.CreatedAt,
@@ -89,9 +91,11 @@ func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64)
 func (r *commentRepository) Update(ctx context.Context, comment *domain.Comment) error {
 	commandTag, err := r.db.Exec(ctx, `
 		UPDATE comments
-		SET text = $1, updated_at = NOW()
-		WHERE id = $2
-		  AND deleted_at IS NULL`, comment.Text, comment.ID)
+		SET text = $1,
+			updated_by = $2,
+			updated_at = NOW()
+		WHERE id = $3
+		  AND deleted_at IS NULL`, comment.Text, comment.UpdatedBy, comment.ID)
 	if err != nil {
 		return err
 	}

@@ -80,6 +80,7 @@ func (s *commentService) UpdateComment(ctx context.Context, login string, id int
 		return nil, errs.ErrAccessDenied
 	}
 	comment.Text = text
+	comment.UpdatedBy = &login
 	if err := s.repo.Update(ctx, comment); err != nil {
 		return nil, err
 	}

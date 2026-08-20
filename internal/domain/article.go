@@ -13,6 +13,7 @@ const (
 type Article struct {
 	ID          int64         `json:"id"`
 	CreatedBy   string        `json:"created_by"`
+	UpdatedBy   *string       `json:"updated_by,omitempty"`
 	Title       string        `json:"title"`
 	Description string        `json:"description"`
 	Text        string        `json:"text"`
@@ -35,6 +36,7 @@ type Comment struct {
 	ID        int64      `json:"id"`
 	ArticleID int64      `json:"article_id"`
 	CreatedBy string     `json:"created_by"`
+	UpdatedBy *string    `json:"updated_by,omitempty"`
 	ParentID  *int64     `json:"parent_id,omitempty"`
 	Text      string     `json:"text"`
 	CreatedAt time.Time  `json:"created_at"`

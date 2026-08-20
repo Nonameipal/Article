@@ -119,7 +119,7 @@ func (h *Handler) DeleteArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, map[string]string{"message": "статья удалена"})
 }
 
 func toDomainMedia(items []dto.MediaRequest) []domain.Media {

@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS articles (
     id SERIAL PRIMARY KEY,
     created_by VARCHAR(255) NOT NULL,
+    updated_by VARCHAR(255),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     text TEXT NOT NULL,

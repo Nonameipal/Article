@@ -26,14 +26,19 @@ func Run() error {
 	}
 	defer database.CloseConnection(db)
 
+	// Repositories
 	articleRepo := repository.NewArticleRepository(db)
 	mediaRepo := repository.NewMediaRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
+	userRepo := repository.NewUserRepository(db)
 
+	// Services
 	articleService := service.NewArticleService(articleRepo, mediaRepo)
 	commentService := service.NewCommentService(commentRepo, articleRepo)
+	adminService := service.NewAdminService(articleRepo, commentRepo, mediaRepo)
+	userService := service.NewUserService(userRepo)
 
-	handler := deliveryhttp.NewHandler(articleService, commentService)
+	handler := deliveryhttp.NewHandler(articleService, commentService, adminService, userService)
 	if err := handler.InitRoutes(); err != nil {
 		return err
 	}

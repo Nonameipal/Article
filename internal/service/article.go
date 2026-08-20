@@ -126,6 +126,7 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 	article.Description = description
 	article.Text = text
 	article.Status = domain.ArticleStatusEdited
+	article.UpdatedBy = &login
 
 	if err := s.repo.Update(ctx, article); err != nil {
 		return nil, err

@@ -20,3 +20,13 @@ type CommentService interface {
 	UpdateComment(ctx context.Context, login string, id int64, text string) (*domain.Comment, error)
 	DeleteComment(ctx context.Context, login string, id int64) error
 }
+
+type AdminService interface {
+	AdminUpdateArticle(ctx context.Context, adminLogin string, id int64, title, description, text string, media []domain.Media) (*domain.Article, error)
+	AdminDeleteArticle(ctx context.Context, adminLogin string, id int64) error
+	AdminDeleteComment(ctx context.Context, adminLogin string, id int64) error
+}
+
+type UserService interface {
+	GetByLogin(ctx context.Context, login string) (*domain.User, error)
+}
