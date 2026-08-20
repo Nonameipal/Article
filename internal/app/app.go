@@ -27,14 +27,13 @@ func Run() error {
 	}
 	defer database.CloseConnection(db)
 
-	// Repositories
 	articleRepo := repository.NewArticleRepository(db)
 	mediaRepo := repository.NewMediaRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
 	userRepo := repository.NewUserRepository(db)
 	localStorage := storage.NewLocalStorage(configs.AppSettings.UploadParams.UploadDir)
 
-	// Services
+
 	articleService := service.NewArticleService(articleRepo, mediaRepo)
 	commentService := service.NewCommentService(commentRepo, articleRepo)
 	adminService := service.NewAdminService(articleRepo, commentRepo, mediaRepo)
@@ -48,7 +47,7 @@ func Run() error {
 
 	server := &http.Server{
 		Addr:              ":" + configs.AppSettings.AppParams.PortRun,
-		Handler:           handler.GetRouter(),
+		Handler:           deliveryhttp.CorsMiddleware(handler.GetRouter()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
