@@ -29,13 +29,11 @@ func Run() error {
 	articleRepo := repository.NewArticleRepository(db)
 	mediaRepo := repository.NewMediaRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
-	authRepo := repository.NewAuthRepository(db)
 
 	articleService := service.NewArticleService(articleRepo, mediaRepo)
 	commentService := service.NewCommentService(commentRepo, articleRepo)
-	authService := service.NewAuthService(authRepo)
 
-	handler := deliveryhttp.NewHandler(articleService, commentService, authService)
+	handler := deliveryhttp.NewHandler(articleService, commentService)
 	if err := handler.InitRoutes(); err != nil {
 		return err
 	}

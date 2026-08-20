@@ -12,8 +12,7 @@ const (
 
 type Article struct {
 	ID          int64         `json:"id"`
-	AuthorID    int64         `json:"author_id"`
-	CreatedBy   User          `json:"created_by"`
+	CreatedBy   string        `json:"created_by"`
 	Title       string        `json:"title"`
 	Description string        `json:"description"`
 	Text        string        `json:"text"`
@@ -35,10 +34,11 @@ type Media struct {
 type Comment struct {
 	ID        int64      `json:"id"`
 	ArticleID int64      `json:"article_id"`
-	UserID    int64      `json:"user_id"`
+	CreatedBy string     `json:"created_by"`
 	ParentID  *int64     `json:"parent_id,omitempty"`
 	Text      string     `json:"text"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	DeletedAt *time.Time `json:"-"`
 	Replies   []Comment  `json:"replies,omitempty"`
 }

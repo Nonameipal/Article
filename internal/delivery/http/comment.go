@@ -9,7 +9,7 @@ import (
 )
 
 func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
-	userID, ok := currentUserID(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -24,7 +24,7 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrInvalidRequestBody)
 		return
 	}
-	comment, err := h.commentService.CreateComment(r.Context(), userID, articleID, request.ParentID, request.Text)
+	comment, err := h.commentService.CreateComment(r.Context(), userLogin, articleID, request.ParentID, request.Text)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -47,7 +47,7 @@ func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
-	userID, ok := currentUserID(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -62,7 +62,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrInvalidRequestBody)
 		return
 	}
-	comment, err := h.commentService.UpdateComment(r.Context(), userID, id, request.Text)
+	comment, err := h.commentService.UpdateComment(r.Context(), userLogin, id, request.Text)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -71,7 +71,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
-	userID, ok := currentUserID(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -81,7 +81,7 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.commentService.DeleteComment(r.Context(), userID, id); err != nil {
+	if err := h.commentService.DeleteComment(r.Context(), userLogin, id); err != nil {
 		h.handleError(w, err)
 		return
 	}

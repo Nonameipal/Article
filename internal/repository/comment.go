@@ -20,23 +20,24 @@ func NewCommentRepository(db *pgxpool.Pool) *commentRepository {
 
 func (r *commentRepository) Create(ctx context.Context, comment *domain.Comment) error {
 	return r.db.QueryRow(ctx, `
-		INSERT INTO comments (article_id, user_id, parent_id, text)
+		INSERT INTO comments (article_id, created_by, parent_id, text)
 		VALUES ($1, $2, $3, $4)
 		RETURNING id, created_at, updated_at`,
-		comment.ArticleID, comment.UserID, comment.ParentID, comment.Text,
+		comment.ArticleID, comment.CreatedBy, comment.ParentID, comment.Text,
 	).Scan(&comment.ID, &comment.CreatedAt, &comment.UpdatedAt)
 }
 
 func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comment, error) {
 	comment := &domain.Comment{}
 	err := r.db.QueryRow(ctx, `
-		SELECT id, article_id, user_id, parent_id, text, created_at, updated_at
+		SELECT id, article_id, created_by, parent_id, text, created_at, updated_at
 		FROM comments
-		WHERE id = $1`, id,
+		WHERE id = $1
+		  AND deleted_at IS NULL`, id,
 	).Scan(
 		&comment.ID,
 		&comment.ArticleID,
-		&comment.UserID,
+		&comment.CreatedBy,
 		&comment.ParentID,
 		&comment.Text,
 		&comment.CreatedAt,
@@ -53,9 +54,10 @@ func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comm
 
 func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Comment, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, article_id, user_id, parent_id, text, created_at, updated_at
+		SELECT id, article_id, created_by, parent_id, text, created_at, updated_at
 		FROM comments
 		WHERE article_id = $1
+		  AND deleted_at IS NULL
 		ORDER BY created_at ASC, id ASC`, articleID)
 	if err != nil {
 		return nil, err
@@ -68,7 +70,7 @@ func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64)
 		if err := rows.Scan(
 			&comment.ID,
 			&comment.ArticleID,
-			&comment.UserID,
+			&comment.CreatedBy,
 			&comment.ParentID,
 			&comment.Text,
 			&comment.CreatedAt,
@@ -88,7 +90,8 @@ func (r *commentRepository) Update(ctx context.Context, comment *domain.Comment)
 	commandTag, err := r.db.Exec(ctx, `
 		UPDATE comments
 		SET text = $1, updated_at = NOW()
-		WHERE id = $2`, comment.Text, comment.ID)
+		WHERE id = $2
+		  AND deleted_at IS NULL`, comment.Text, comment.ID)
 	if err != nil {
 		return err
 	}
@@ -99,7 +102,11 @@ func (r *commentRepository) Update(ctx context.Context, comment *domain.Comment)
 }
 
 func (r *commentRepository) Delete(ctx context.Context, id int64) error {
-	commandTag, err := r.db.Exec(ctx, `DELETE FROM comments WHERE id = $1`, id)
+	commandTag, err := r.db.Exec(ctx, `
+		UPDATE comments
+		SET deleted_at = NOW()
+		WHERE id = $1
+		  AND deleted_at IS NULL`, id)
 	if err != nil {
 		return err
 	}

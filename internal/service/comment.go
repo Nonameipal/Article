@@ -18,8 +18,8 @@ func NewCommentService(repo ports.CommentRepository, articleRepo ports.ArticleRe
 	return &commentService{repo: repo, articleRepo: articleRepo}
 }
 
-func (s *commentService) CreateComment(ctx context.Context, userID, articleID int64, parentID *int64, text string) (*domain.Comment, error) {
-	if userID <= 0 || articleID <= 0 {
+func (s *commentService) CreateComment(ctx context.Context, login string, articleID int64, parentID *int64, text string) (*domain.Comment, error) {
+	if strings.TrimSpace(login) == "" || articleID <= 0 {
 		return nil, errs.ErrInvalidID
 	}
 	if strings.TrimSpace(text) == "" {
@@ -40,7 +40,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID, articleID in
 
 	comment := &domain.Comment{
 		ArticleID: articleID,
-		UserID:    userID,
+		CreatedBy: login,
 		ParentID:  parentID,
 		Text:      strings.TrimSpace(text),
 	}
@@ -64,8 +64,8 @@ func (s *commentService) GetArticleComments(ctx context.Context, articleID int64
 	return buildCommentTree(comments), nil
 }
 
-func (s *commentService) UpdateComment(ctx context.Context, userID, id int64, text string) (*domain.Comment, error) {
-	if userID <= 0 || id <= 0 {
+func (s *commentService) UpdateComment(ctx context.Context, login string, id int64, text string) (*domain.Comment, error) {
+	if strings.TrimSpace(login) == "" || id <= 0 {
 		return nil, errs.ErrInvalidID
 	}
 	text = strings.TrimSpace(text)
@@ -76,7 +76,7 @@ func (s *commentService) UpdateComment(ctx context.Context, userID, id int64, te
 	if err != nil {
 		return nil, err
 	}
-	if comment.UserID != userID {
+	if comment.CreatedBy != login {
 		return nil, errs.ErrAccessDenied
 	}
 	comment.Text = text
@@ -86,15 +86,15 @@ func (s *commentService) UpdateComment(ctx context.Context, userID, id int64, te
 	return comment, nil
 }
 
-func (s *commentService) DeleteComment(ctx context.Context, userID, id int64) error {
-	if userID <= 0 || id <= 0 {
+func (s *commentService) DeleteComment(ctx context.Context, login string, id int64) error {
+	if strings.TrimSpace(login) == "" || id <= 0 {
 		return errs.ErrInvalidID
 	}
 	comment, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return err
 	}
-	if comment.UserID != userID {
+	if comment.CreatedBy != login {
 		return errs.ErrAccessDenied
 	}
 	return s.repo.Delete(ctx, id)

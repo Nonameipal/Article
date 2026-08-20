@@ -20,25 +20,23 @@ func NewArticleRepository(db *pgxpool.Pool) *articleRepository {
 
 func (r *articleRepository) Create(ctx context.Context, article *domain.Article) error {
 	return r.db.QueryRow(ctx, `
-		INSERT INTO articles (author_id, title, description, text, status)
+		INSERT INTO articles (created_by, title, description, text, status)
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, created_at, updated_at`,
-		article.AuthorID, article.Title, article.Description, article.Text, article.Status,
+		article.CreatedBy, article.Title, article.Description, article.Text, article.Status,
 	).Scan(&article.ID, &article.CreatedAt, &article.UpdatedAt)
 }
 
 func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Article, error) {
 	article := &domain.Article{}
 	err := r.db.QueryRow(ctx, `
-		SELECT a.id, a.author_id, u.login, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
-		FROM articles a
-		JOIN users u ON u.id = a.author_id
-		WHERE a.id = $1
-		  AND a.status <> 'deleted'`, id,
+		SELECT id, created_by, title, description, text, status, created_at, updated_at
+		FROM articles
+		WHERE id = $1
+		  AND status <> 'deleted'`, id,
 	).Scan(
 		&article.ID,
-		&article.AuthorID,
-		&article.CreatedBy.Login,
+		&article.CreatedBy,
 		&article.Title,
 		&article.Description,
 		&article.Text,
@@ -52,17 +50,15 @@ func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Arti
 	if err != nil {
 		return nil, err
 	}
-	article.CreatedBy.ID = article.AuthorID
 	return article, nil
 }
 
 func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, a.author_id, u.login, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
-		FROM articles a
-		JOIN users u ON u.id = a.author_id
-		WHERE a.status <> 'deleted'
-		ORDER BY a.created_at DESC
+		SELECT id, created_by, title, description, text, status, created_at, updated_at
+		FROM articles
+		WHERE status <> 'deleted'
+		ORDER BY created_at DESC
 		LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, err
@@ -74,8 +70,7 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 		var article domain.Article
 		if err := rows.Scan(
 			&article.ID,
-			&article.AuthorID,
-			&article.CreatedBy.Login,
+			&article.CreatedBy,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -85,7 +80,6 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 		); err != nil {
 			return nil, err
 		}
-		article.CreatedBy.ID = article.AuthorID
 		articles = append(articles, article)
 	}
 	if err := rows.Err(); err != nil {
@@ -96,16 +90,15 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 
 func (r *articleRepository) Search(ctx context.Context, query string, limit, offset int) ([]domain.Article, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, a.author_id, u.login, a.title, a.description, a.text, a.status, a.created_at, a.updated_at
-		FROM articles a
-		JOIN users u ON u.id = a.author_id
-		WHERE a.status <> 'deleted'
+		SELECT id, created_by, title, description, text, status, created_at, updated_at
+		FROM articles
+		WHERE status <> 'deleted'
 		  AND (
-			a.title ILIKE '%' || $1 || '%'
-			OR a.description ILIKE '%' || $1 || '%'
-			OR a.text ILIKE '%' || $1 || '%'
+			title ILIKE '%' || $1 || '%'
+			OR description ILIKE '%' || $1 || '%'
+			OR text ILIKE '%' || $1 || '%'
 		  )
-		ORDER BY a.created_at DESC
+		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3`, query, limit, offset)
 	if err != nil {
 		return nil, err
@@ -117,8 +110,7 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 		var article domain.Article
 		if err := rows.Scan(
 			&article.ID,
-			&article.AuthorID,
-			&article.CreatedBy.Login,
+			&article.CreatedBy,
 			&article.Title,
 			&article.Description,
 			&article.Text,
@@ -128,7 +120,6 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 		); err != nil {
 			return nil, err
 		}
-		article.CreatedBy.ID = article.AuthorID
 		articles = append(articles, article)
 	}
 	if err := rows.Err(); err != nil {

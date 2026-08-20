@@ -29,6 +29,6 @@ type CommentRepository interface {
 	Delete(ctx context.Context, id int64) error
 }
 
-type AuthRepository interface {
-	GetUserByID(ctx context.Context, id int64) (*domain.User, error)
+type UserRepository interface {
+	GetByLogin(ctx context.Context, login string) (*domain.User, error)
 }

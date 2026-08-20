@@ -16,11 +16,6 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
-	userID, ok := currentUserID(r.Context())
-	if !ok {
-		h.handleError(w, errs.ErrUserNotAuthenticated)
-		return
-	}
 	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
@@ -34,12 +29,11 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	media := toDomainMedia(request.Media)
-	article, err := h.articleService.CreateArticle(r.Context(), userID, request.Title, request.Description, request.Text, media)
+	article, err := h.articleService.CreateArticle(r.Context(), userLogin, request.Title, request.Description, request.Text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return
 	}
-	article.CreatedBy = domain.User{ID: userID, Login: userLogin}
 	writeJSON(w, http.StatusCreated, article)
 }
 
@@ -87,7 +81,7 @@ func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
-	userID, ok := currentUserID(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -102,7 +96,7 @@ func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrInvalidRequestBody)
 		return
 	}
-	article, err := h.articleService.UpdateArticle(r.Context(), userID, id, request.Title, request.Description, request.Text, toDomainMedia(request.Media))
+	article, err := h.articleService.UpdateArticle(r.Context(), userLogin, id, request.Title, request.Description, request.Text, toDomainMedia(request.Media))
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -111,7 +105,7 @@ func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) DeleteArticle(w http.ResponseWriter, r *http.Request) {
-	userID, ok := currentUserID(r.Context())
+	userLogin, ok := currentUserLogin(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -121,7 +115,7 @@ func (h *Handler) DeleteArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.articleService.DeleteArticle(r.Context(), userID, id); err != nil {
+	if err := h.articleService.DeleteArticle(r.Context(), userLogin, id); err != nil {
 		h.handleError(w, err)
 		return
 	}

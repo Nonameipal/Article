@@ -10,21 +10,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type authRepository struct {
+type userRepository struct {
 	db *pgxpool.Pool
 }
 
-func NewAuthRepository(db *pgxpool.Pool) *authRepository {
-	return &authRepository{db: db}
+func NewUserRepository(db *pgxpool.Pool) *userRepository {
+	return &userRepository{db: db}
 }
 
-func (r *authRepository) GetUserByID(ctx context.Context, id int64) (*domain.User, error) {
+func (r *userRepository) GetByLogin(ctx context.Context, login string) (*domain.User, error) {
 	var user domain.User
 	err := r.db.QueryRow(ctx, `
-		SELECT id, login
+		SELECT id, login, role
 		FROM users
-		WHERE id = $1`, id,
-	).Scan(&user.ID, &user.Login)
+		WHERE login = $1`, login,
+	).Scan(&user.ID, &user.Login, &user.Role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errs.ErrUserNotFound
 	}
