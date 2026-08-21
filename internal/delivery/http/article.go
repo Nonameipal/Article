@@ -22,12 +22,16 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Создать статью
-// @Description Создаёт новую статью от лица пользователя
+// @Description Создаёт новую статью от лица пользователя вместе с файлами
 // @Tags Articles
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security LoginAuth
-// @Param input body dto.CreateArticleRequest true "Данные статьи"
+// @Param title formData string true "Заголовок"
+// @Param description formData string true "Описание"
+// @Param text formData string true "Текст статьи"
+// @Param cover formData file true "Обложка (ровно 1 фото)"
+// @Param videos formData file false "Доп. видео"
 // @Success 201 {object} domain.Article
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 401 {object} dto.ErrorResponse
@@ -39,14 +43,81 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var request dto.CreateArticleRequest
-	if err := decodeJSON(r, &request); err != nil {
-		h.handleError(w, err)
+	if err := r.ParseMultipartForm(1 << 30); err != nil {
+		h.handleError(w, errs.ErrInvalidRequestBody)
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+
+	title := r.FormValue("title")
+	description := r.FormValue("description")
+	text := r.FormValue("text")
+
+	coverHeaders := r.MultipartForm.File["cover"]
+	videoHeaders := r.MultipartForm.File["videos"]
+
+	if len(coverHeaders) > 1 {
+		h.handleError(w, errs.ErrInvalidFieldValue)
 		return
 	}
 
-	media := toDomainMedia(request.Media)
-	article, err := h.articleService.CreateArticle(r.Context(), userLogin, request.Title, request.Description, request.CoverURL, request.Text, media)
+	var uploadFiles []domain.UploadFile
+	var toClose []func() error
+
+	defer func() {
+		for _, closeFunc := range toClose {
+			_ = closeFunc()
+		}
+	}()
+
+	if len(coverHeaders) == 1 {
+		f, err := coverHeaders[0].Open()
+		if err != nil {
+			h.handleError(w, errs.ErrInvalidRequestBody)
+			return
+		}
+		toClose = append(toClose, f.Close)
+		uploadFiles = append(uploadFiles, domain.UploadFile{
+			Reader:      f,
+			Filename:    coverHeaders[0].Filename,
+			Size:        coverHeaders[0].Size,
+			ContentType: coverHeaders[0].Header.Get("Content-Type"),
+		})
+	} else {
+		h.handleError(w, errs.ErrInvalidFieldValue)
+		return
+	}
+
+	for _, vh := range videoHeaders {
+		f, err := vh.Open()
+		if err != nil {
+			h.handleError(w, errs.ErrInvalidRequestBody)
+			return
+		}
+		toClose = append(toClose, f.Close)
+		uploadFiles = append(uploadFiles, domain.UploadFile{
+			Reader:      f,
+			Filename:    vh.Filename,
+			Size:        vh.Size,
+			ContentType: vh.Header.Get("Content-Type"),
+		})
+	}
+
+	var coverURL string
+	var media []domain.Media
+
+	if len(uploadFiles) > 0 {
+		uploaded, err := h.uploadService.UploadFiles(r.Context(), uploadFiles)
+		if err != nil {
+			h.handleError(w, err)
+			return
+		}
+
+		coverURL = uploaded[0].URL
+		media = append(media, uploaded...)
+	}
+
+	article, err := h.articleService.CreateArticle(r.Context(), userLogin, title, description, coverURL, text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -97,8 +168,6 @@ func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	
-	// Fetch comments and attach them to the article
 	comments, err := h.commentService.GetArticleComments(r.Context(), id)
 	if err == nil {
 		article.Comments = comments

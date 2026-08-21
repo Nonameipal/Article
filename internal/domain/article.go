@@ -34,6 +34,7 @@ type ArticlePreview struct {
 	CoverURL    string        `json:"cover_url"`
 	Status      ArticleStatus `json:"status"`
 	CreatedAt   time.Time     `json:"created_at"`
+	UpdateFiles string        `json:"update_files"`
 }
 
 type Media struct {

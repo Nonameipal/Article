@@ -33,7 +33,6 @@ func (s *uploadService) UploadFiles(ctx context.Context, files []domain.UploadFi
 	var maxImageSize = configs.AppSettings.UploadParams.MaxImageSizeMB * 1024 * 1024
 	var maxVideoSize = configs.AppSettings.UploadParams.MaxVideoSizeMB * 1024 * 1024
 
-	// validate first
 	for _, file := range files {
 		mediaType := getMediaType(file.Filename)
 		if mediaType == "unknown" {
@@ -58,7 +57,7 @@ func (s *uploadService) UploadFiles(ctx context.Context, files []domain.UploadFi
 	datePath := fmt.Sprintf("%04d/%02d/%02d", now.Year(), now.Month(), now.Day())
 
 	for i, file := range files {
-		i, file := i, file // capture loop variables
+		i, file := i, file 
 		g.Go(func() error {
 			mediaType := getMediaType(file.Filename)
 			ext := filepath.Ext(file.Filename)
