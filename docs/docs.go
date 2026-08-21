@@ -235,9 +235,9 @@ const docTemplate = `{
                         "LoginAuth": []
                     }
                 ],
-                "description": "Создаёт новую статью от лица пользователя",
+                "description": "Создаёт новую статью от лица пользователя вместе с файлами",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -248,13 +248,38 @@ const docTemplate = `{
                 "summary": "Создать статью",
                 "parameters": [
                     {
-                        "description": "Данные статьи",
-                        "name": "input",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateArticleRequest"
-                        }
+                        "type": "string",
+                        "description": "Заголовок",
+                        "name": "title",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Описание",
+                        "name": "description",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Текст статьи",
+                        "name": "text",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Обложка (ровно 1 фото)",
+                        "name": "cover",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Доп. видео",
+                        "name": "videos",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -725,7 +750,7 @@ const docTemplate = `{
                         "LoginAuth": []
                     }
                 ],
-                "description": "Загружает файлы (картинки, видео) и возвращает массив ссылок",
+                "description": "Загружает файлы и возвращает массив ссылок",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -863,6 +888,9 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
+                "update_files": {
+                    "type": "string"
+                },
                 "updated_by": {
                     "type": "string"
                 }
@@ -935,29 +963,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "url": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.CreateArticleRequest": {
-            "type": "object",
-            "properties": {
-                "cover_url": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.MediaRequest"
-                    }
-                },
-                "text": {
-                    "type": "string"
-                },
-                "title": {
                     "type": "string"
                 }
             }

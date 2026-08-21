@@ -47,6 +47,8 @@ definitions:
         $ref: '#/definitions/domain.ArticleStatus'
       title:
         type: string
+      update_files:
+        type: string
       updated_by:
         type: string
     type: object
@@ -96,21 +98,6 @@ definitions:
       type:
         type: string
       url:
-        type: string
-    type: object
-  dto.CreateArticleRequest:
-    properties:
-      cover_url:
-        type: string
-      description:
-        type: string
-      media:
-        items:
-          $ref: '#/definitions/dto.MediaRequest'
-        type: array
-      text:
-        type: string
-      title:
         type: string
     type: object
   dto.CreateCommentRequest:
@@ -315,15 +302,33 @@ paths:
       - Articles
     post:
       consumes:
-      - application/json
-      description: Создаёт новую статью от лица пользователя
+      - multipart/form-data
+      description: Создаёт новую статью от лица пользователя вместе с файлами
       parameters:
-      - description: Данные статьи
-        in: body
-        name: input
+      - description: Заголовок
+        in: formData
+        name: title
         required: true
-        schema:
-          $ref: '#/definitions/dto.CreateArticleRequest'
+        type: string
+      - description: Описание
+        in: formData
+        name: description
+        required: true
+        type: string
+      - description: Текст статьи
+        in: formData
+        name: text
+        required: true
+        type: string
+      - description: Обложка (ровно 1 фото)
+        in: formData
+        name: cover
+        required: true
+        type: file
+      - description: Доп. видео
+        in: formData
+        name: videos
+        type: file
       produces:
       - application/json
       responses:
@@ -632,7 +637,7 @@ paths:
     post:
       consumes:
       - multipart/form-data
-      description: Загружает файлы (картинки, видео) и возвращает массив ссылок
+      description: Загружает файлы и возвращает массив ссылок
       parameters:
       - description: Файлы для загрузки
         in: formData
