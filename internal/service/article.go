@@ -50,10 +50,11 @@ func (s *articleService) CreateArticle(ctx context.Context, login, title, descri
 			media[i].ArticleID = article.ID
 			media[i].SortOrder = i + 1
 		}
-		if err := s.mediaRepo.CreateMany(ctx, media); err != nil {
+		savedMedia, err := s.mediaRepo.CreateMany(ctx, media)
+		if err != nil {
 			return nil, err
 		}
-		article.Media = media
+		article.Media = savedMedia
 	}
 
 	return article, nil
@@ -139,11 +140,52 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 		media[i].ArticleID = id
 		media[i].SortOrder = i + 1
 	}
-	if err := s.mediaRepo.CreateMany(ctx, media); err != nil {
+	savedMedia, err := s.mediaRepo.CreateMany(ctx, media)
+	if err != nil {
 		return nil, err
 	}
-	article.Media = media
+	article.Media = savedMedia
 	return article, nil
+}
+
+func (s *articleService) UpdateArticleFiles(ctx context.Context, login string, id int64, coverURL string, media []domain.Media) (*domain.Article, error) {
+	article, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if article.CreatedBy != login {
+		return nil, errs.ErrAccessDenied
+	}
+
+	for i := range media {
+		// Софт делит старого файла такого же типа
+		if err := s.mediaRepo.DeleteByTypeAndArticleID(ctx, id, media[i].Type); err != nil {
+			return nil, err
+		}
+		
+		media[i].ArticleID = id
+		if media[i].Type == "image" {
+			media[i].SortOrder = 1
+		} else {
+			media[i].SortOrder = 2
+		}
+	}
+
+	if len(media) > 0 {
+		if _, err := s.mediaRepo.CreateMany(ctx, media); err != nil {
+			return nil, err
+		}
+	}
+
+	if coverURL != "" {
+		article.CoverURL = coverURL
+		article.UpdatedBy = &login
+		if err := s.repo.Update(ctx, article); err != nil {
+			return nil, err
+		}
+	}
+
+	return s.GetArticleByID(ctx, id)
 }
 
 func (s *articleService) DeleteArticle(ctx context.Context, login string, id int64) error {

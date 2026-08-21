@@ -69,10 +69,11 @@ func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string
 		media[i].ArticleID = id
 		media[i].SortOrder = i + 1
 	}
-	if err := s.mediaRepo.CreateMany(ctx, media); err != nil {
+	savedMedia, err := s.mediaRepo.CreateMany(ctx, media)
+	if err != nil {
 		return nil, err
 	}
-	article.Media = media
+	article.Media = savedMedia
 	return article, nil
 }
 

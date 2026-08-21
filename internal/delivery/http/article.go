@@ -1,6 +1,7 @@
 package http
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -30,8 +31,8 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 // @Param title formData string true "Заголовок"
 // @Param description formData string true "Описание"
 // @Param text formData string true "Текст статьи"
-// @Param cover formData file true "Обложка (ровно 1 фото)"
-// @Param videos formData file false "Доп. видео"
+// @Param cover formData file false "Обложка (картинка, макс 1)"
+// @Param video formData file false "Видео (макс 1)"
 // @Success 201 {object} domain.Article
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 401 {object} dto.ErrorResponse
@@ -54,10 +55,14 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	text := r.FormValue("text")
 
 	coverHeaders := r.MultipartForm.File["cover"]
-	videoHeaders := r.MultipartForm.File["videos"]
+	videoHeaders := r.MultipartForm.File["video"]
 
 	if len(coverHeaders) > 1 {
-		h.handleError(w, errs.ErrInvalidFieldValue)
+		h.handleError(w, fmt.Errorf("%w: не больше 1 обложки", errs.ErrInvalidFieldValue))
+		return
+	}
+	if len(videoHeaders) > 1 {
+		h.handleError(w, fmt.Errorf("%w: не больше 1 видео", errs.ErrInvalidFieldValue))
 		return
 	}
 
@@ -71,6 +76,11 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	if len(coverHeaders) == 1 {
+		contentType := coverHeaders[0].Header.Get("Content-Type")
+		if !strings.HasPrefix(contentType, "image/") {
+			h.handleError(w, fmt.Errorf("%w: файл обложки должен быть картинкой", errs.ErrInvalidFieldValue))
+			return
+		}
 		f, err := coverHeaders[0].Open()
 		if err != nil {
 			h.handleError(w, errs.ErrInvalidRequestBody)
@@ -81,15 +91,17 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 			Reader:      f,
 			Filename:    coverHeaders[0].Filename,
 			Size:        coverHeaders[0].Size,
-			ContentType: coverHeaders[0].Header.Get("Content-Type"),
+			ContentType: contentType,
 		})
-	} else {
-		h.handleError(w, errs.ErrInvalidFieldValue)
-		return
 	}
 
-	for _, vh := range videoHeaders {
-		f, err := vh.Open()
+	if len(videoHeaders) == 1 {
+		contentType := videoHeaders[0].Header.Get("Content-Type")
+		if !strings.HasPrefix(contentType, "video/") {
+			h.handleError(w, fmt.Errorf("%w: файл видео должен быть видео-формата", errs.ErrInvalidFieldValue))
+			return
+		}
+		f, err := videoHeaders[0].Open()
 		if err != nil {
 			h.handleError(w, errs.ErrInvalidRequestBody)
 			return
@@ -97,9 +109,9 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		toClose = append(toClose, f.Close)
 		uploadFiles = append(uploadFiles, domain.UploadFile{
 			Reader:      f,
-			Filename:    vh.Filename,
-			Size:        vh.Size,
-			ContentType: vh.Header.Get("Content-Type"),
+			Filename:    videoHeaders[0].Filename,
+			Size:        videoHeaders[0].Size,
+			ContentType: contentType,
 		})
 	}
 
@@ -113,8 +125,12 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		coverURL = uploaded[0].URL
-		media = append(media, uploaded...)
+		if len(coverHeaders) == 1 {
+			coverURL = uploaded[0].URL
+			media = append(media, uploaded...)
+		} else {
+			media = append(media, uploaded...)
+		}
 	}
 
 	article, err := h.articleService.CreateArticle(r.Context(), userLogin, title, description, coverURL, text, media)
@@ -233,6 +249,127 @@ func (h *Handler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 
 	media := toDomainMedia(request.Media)
 	article, err := h.articleService.UpdateArticle(r.Context(), userLogin, id, request.Title, request.Description, request.CoverURL, request.Text, media)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, article)
+}
+
+// @Summary Обновить файлы статьи
+// @Description Позволяет заменить картинку (обложку) и/или видео статьи
+// @Tags Articles
+// @Accept multipart/form-data
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID статьи"
+// @Param cover formData file false "Новая обложка (картинка)"
+// @Param video formData file false "Новое видео"
+// @Success 200 {object} domain.Article
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 403 {object} dto.ErrorResponse
+// @Router /api/articles/{id}/files [put]
+func (h *Handler) UpdateFiles(w http.ResponseWriter, r *http.Request) {
+	userLogin, ok := currentUserLogin(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+
+	if err := r.ParseMultipartForm(1 << 30); err != nil {
+		h.handleError(w, errs.ErrInvalidRequestBody)
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+
+	coverHeaders := r.MultipartForm.File["cover"]
+	videoHeaders := r.MultipartForm.File["video"]
+
+	if len(coverHeaders) == 0 && len(videoHeaders) == 0 {
+		h.handleError(w, fmt.Errorf("%w: нет файлов для обновления", errs.ErrInvalidFieldValue))
+		return
+	}
+	if len(coverHeaders) > 1 {
+		h.handleError(w, fmt.Errorf("%w: не больше 1 обложки", errs.ErrInvalidFieldValue))
+		return
+	}
+	if len(videoHeaders) > 1 {
+		h.handleError(w, fmt.Errorf("%w: не больше 1 видео", errs.ErrInvalidFieldValue))
+		return
+	}
+
+	var uploadFiles []domain.UploadFile
+	var toClose []func() error
+
+	defer func() {
+		for _, closeFunc := range toClose {
+			_ = closeFunc()
+		}
+	}()
+
+	if len(coverHeaders) == 1 {
+		contentType := coverHeaders[0].Header.Get("Content-Type")
+		if !strings.HasPrefix(contentType, "image/") {
+			h.handleError(w, fmt.Errorf("%w: файл обложки должен быть картинкой", errs.ErrInvalidFieldValue))
+			return
+		}
+		f, err := coverHeaders[0].Open()
+		if err != nil {
+			h.handleError(w, errs.ErrInvalidRequestBody)
+			return
+		}
+		toClose = append(toClose, f.Close)
+		uploadFiles = append(uploadFiles, domain.UploadFile{
+			Reader:      f,
+			Filename:    coverHeaders[0].Filename,
+			Size:        coverHeaders[0].Size,
+			ContentType: contentType,
+		})
+	}
+
+	if len(videoHeaders) == 1 {
+		contentType := videoHeaders[0].Header.Get("Content-Type")
+		if !strings.HasPrefix(contentType, "video/") {
+			h.handleError(w, fmt.Errorf("%w: файл видео должен быть видео-формата", errs.ErrInvalidFieldValue))
+			return
+		}
+		f, err := videoHeaders[0].Open()
+		if err != nil {
+			h.handleError(w, errs.ErrInvalidRequestBody)
+			return
+		}
+		toClose = append(toClose, f.Close)
+		uploadFiles = append(uploadFiles, domain.UploadFile{
+			Reader:      f,
+			Filename:    videoHeaders[0].Filename,
+			Size:        videoHeaders[0].Size,
+			ContentType: contentType,
+		})
+	}
+
+	var coverURL string
+	var media []domain.Media
+
+	if len(uploadFiles) > 0 {
+		uploaded, err := h.uploadService.UploadFiles(r.Context(), uploadFiles)
+		if err != nil {
+			h.handleError(w, err)
+			return
+		}
+
+		if len(coverHeaders) == 1 {
+			coverURL = uploaded[0].URL
+		}
+		media = append(media, uploaded...)
+	}
+
+	article, err := h.articleService.UpdateArticleFiles(r.Context(), userLogin, id, coverURL, media)
 	if err != nil {
 		h.handleError(w, err)
 		return

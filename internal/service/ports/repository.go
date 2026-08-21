@@ -17,9 +17,10 @@ type ArticleRepository interface {
 }
 
 type MediaRepository interface {
-	CreateMany(ctx context.Context, media []domain.Media) error
+	CreateMany(ctx context.Context, media []domain.Media) ([]domain.Media, error)
 	GetByArticleID(ctx context.Context, articleID int64) ([]domain.Media, error)
 	DeleteByArticleID(ctx context.Context, articleID int64) error
+	DeleteByTypeAndArticleID(ctx context.Context, articleID int64, mediaType string) error
 }
 
 type CommentRepository interface {

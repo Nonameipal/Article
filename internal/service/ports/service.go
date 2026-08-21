@@ -12,6 +12,7 @@ type ArticleService interface {
 	GetArticlesByAuthor(ctx context.Context, login string) ([]domain.ArticlePreview, error)
 	SearchArticles(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, error)
 	UpdateArticle(ctx context.Context, login string, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error)
+	UpdateArticleFiles(ctx context.Context, login string, id int64, coverURL string, media []domain.Media) (*domain.Article, error)
 	DeleteArticle(ctx context.Context, login string, id int64) error
 }
 

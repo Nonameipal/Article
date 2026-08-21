@@ -15,20 +15,22 @@ func NewMediaRepository(db *pgxpool.Pool) *mediaRepository {
 	return &mediaRepository{db: db}
 }
 
-func (r *mediaRepository) CreateMany(ctx context.Context, media []domain.Media) error {
+func (r *mediaRepository) CreateMany(ctx context.Context, media []domain.Media) ([]domain.Media, error) {
 	if len(media) == 0 {
-		return nil
+		return media, nil
 	}
 
-	for _, item := range media {
-		_, err := r.db.Exec(ctx, `
+	for i, item := range media {
+		err := r.db.QueryRow(ctx, `
 			INSERT INTO article_media (article_id, type, url, sort_order)
-			VALUES ($1, $2, $3, $4)`, item.ArticleID, item.Type, item.URL, item.SortOrder)
+			VALUES ($1, $2, $3, $4)
+			RETURNING id, created_at`, item.ArticleID, item.Type, item.URL, item.SortOrder).
+			Scan(&media[i].ID, &media[i].CreatedAt)
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return media, nil
 }
 
 func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Media, error) {
@@ -55,5 +57,10 @@ func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) (
 
 func (r *mediaRepository) DeleteByArticleID(ctx context.Context, articleID int64) error {
 	_, err := r.db.Exec(ctx, `UPDATE article_media SET deleted_at = NOW() WHERE article_id = $1 AND deleted_at IS NULL`, articleID)
+	return err
+}
+
+func (r *mediaRepository) DeleteByTypeAndArticleID(ctx context.Context, articleID int64, mediaType string) error {
+	_, err := r.db.Exec(ctx, `UPDATE article_media SET deleted_at = NOW() WHERE article_id = $1 AND type = $2 AND deleted_at IS NULL`, articleID, mediaType)
 	return err
 }

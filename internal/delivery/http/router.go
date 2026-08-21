@@ -26,6 +26,7 @@ func (h *Handler) InitRoutes() error {
 	protected.HandleFunc("/me", h.Me).Methods(http.MethodGet)
 	protected.HandleFunc("/articles", h.CreateArticle).Methods(http.MethodPost)
 	protected.HandleFunc("/articles/{id}", h.UpdateArticle).Methods(http.MethodPut)
+	protected.HandleFunc("/articles/{id}/files", h.UpdateFiles).Methods(http.MethodPut)
 	protected.HandleFunc("/articles/{id}", h.DeleteArticle).Methods(http.MethodDelete)
 	protected.HandleFunc("/articles/{id}/comments", h.CreateComment).Methods(http.MethodPost)
 	protected.HandleFunc("/comments/{id}", h.UpdateComment).Methods(http.MethodPut)

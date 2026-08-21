@@ -320,14 +320,13 @@ paths:
         name: text
         required: true
         type: string
-      - description: Обложка (ровно 1 фото)
+      - description: Обложка (картинка, макс 1)
         in: formData
         name: cover
-        required: true
         type: file
-      - description: Доп. видео
+      - description: Видео (макс 1)
         in: formData
-        name: videos
+        name: video
         type: file
       produces:
       - application/json
@@ -512,6 +511,49 @@ paths:
       summary: Создать комментарий
       tags:
       - Comments
+  /api/articles/{id}/files:
+    put:
+      consumes:
+      - multipart/form-data
+      description: Позволяет заменить картинку (обложку) и/или видео статьи
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новая обложка (картинка)
+        in: formData
+        name: cover
+        type: file
+      - description: Новое видео
+        in: formData
+        name: video
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Обновить файлы статьи
+      tags:
+      - Articles
   /api/articles/search:
     get:
       description: Ищет статьи по заголовку и описанию
