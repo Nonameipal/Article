@@ -1,4 +1,4 @@
-FROM golang:1.23-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
@@ -14,6 +14,7 @@ WORKDIR /app
 COPY --from=builder /app/main .
 COPY --from=builder /app/.env .
 COPY --from=builder /app/docs ./docs
+COPY --from=builder /app/migrations ./migrations
 
 EXPOSE 8080
 
