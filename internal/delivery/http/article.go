@@ -145,7 +145,7 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 // @Description Возвращает список всех опубликованных статей. Если передан параметр query ищет по заголовку.
 // @Tags Articles
 // @Produce json
-// @Param query query string false "Поисковый запрос (если не передан возвращаются все статьи)"
+// @Param query query string false "Поисковый запрос "
 // @Param limit query int false "Лимит (по умолчанию 20)"
 // @Param offset query int false "Смещение (по умолчанию 0)"
 // @Success 200 {array} domain.ArticlePreview

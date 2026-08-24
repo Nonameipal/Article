@@ -261,9 +261,9 @@ paths:
   /api/articles:
     get:
       description: Возвращает список всех опубликованных статей. Если передан параметр
-        query — ищет по заголовку и описанию.
+        query ищет по заголовку.
       parameters:
-      - description: Поисковый запрос (если не передан — возвращаются все статьи)
+      - description: 'Поисковый запрос '
         in: query
         name: query
         type: string
@@ -288,7 +288,7 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
-      summary: Получить все статьи (Лента) или поиск по названию
+      summary: Получить все статьи, или поиск по названию
       tags:
       - Articles
     post:
