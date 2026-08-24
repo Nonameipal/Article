@@ -11,7 +11,8 @@ import (
 func (h *Handler) InitRoutes() error {
 	r := mux.NewRouter()
 	r.PathPrefix("/swagger/").Handler(httpSwagger.WrapHandler)
-	
+	r.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
+
 	r.HandleFunc("/ping", h.ping).Methods(http.MethodGet)
 
 	api := r.PathPrefix("/api").Subrouter()
