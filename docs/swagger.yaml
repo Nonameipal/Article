@@ -260,8 +260,13 @@ paths:
       - Admin
   /api/articles:
     get:
-      description: Возвращает список всех опубликованных статей в укороченном виде
+      description: Возвращает список всех опубликованных статей. Если передан параметр
+        query — ищет по заголовку и описанию.
       parameters:
+      - description: Поисковый запрос (если не передан — возвращаются все статьи)
+        in: query
+        name: query
+        type: string
       - description: Лимит (по умолчанию 20)
         in: query
         name: limit
@@ -283,7 +288,7 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
-      summary: Получить все статьи (Лента)
+      summary: Получить все статьи (Лента) или поиск по названию
       tags:
       - Articles
     post:

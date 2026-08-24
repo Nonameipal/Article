@@ -17,7 +17,6 @@ func (h *Handler) InitRoutes() error {
 	api := r.PathPrefix("/api").Subrouter()
 
 	api.HandleFunc("/articles", h.GetAllArticles).Methods(http.MethodGet)
-	api.HandleFunc("/articles/search", h.SearchArticles).Methods(http.MethodGet)
 	api.HandleFunc("/articles/{id}", h.GetArticleByID).Methods(http.MethodGet)
 	api.HandleFunc("/articles/{id}/comments", h.GetArticleComments).Methods(http.MethodGet)
 

@@ -141,10 +141,11 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, article)
 }
 
-// @Summary Получить все статьи (Лента)
-// @Description Возвращает список всех опубликованных статей в укороченном виде
+// @Summary Получить все статьи, или поиск по названию
+// @Description Возвращает список всех опубликованных статей. Если передан параметр query ищет по заголовку.
 // @Tags Articles
 // @Produce json
+// @Param query query string false "Поисковый запрос (если не передан возвращаются все статьи)"
 // @Param limit query int false "Лимит (по умолчанию 20)"
 // @Param offset query int false "Смещение (по умолчанию 0)"
 // @Success 200 {array} domain.ArticlePreview
@@ -156,7 +157,15 @@ func (h *Handler) GetAllArticles(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	articles, err := h.articleService.GetAllArticles(r.Context(), limit, offset)
+
+	query := strings.TrimSpace(r.URL.Query().Get("query"))
+
+	var articles []domain.ArticlePreview
+	if query != "" {
+		articles, err = h.articleService.SearchArticles(r.Context(), query, limit, offset)
+	} else {
+		articles, err = h.articleService.GetAllArticles(r.Context(), limit, offset)
+	}
 	if err != nil {
 		h.handleError(w, err)
 		return
