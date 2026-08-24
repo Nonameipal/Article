@@ -809,55 +809,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/upload": {
-            "post": {
-                "security": [
-                    {
-                        "LoginAuth": []
-                    }
-                ],
-                "description": "Загружает файлы и возвращает массив ссылок",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Upload"
-                ],
-                "summary": "Загрузить файлы",
-                "parameters": [
-                    {
-                        "type": "file",
-                        "description": "Файлы для загрузки",
-                        "name": "files",
-                        "in": "formData",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/dto.UploadResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/dto.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/dto.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/ping": {
             "get": {
                 "description": "Возвращает статус 200 если сервер работает",
@@ -952,9 +903,6 @@ const docTemplate = `{
                     "$ref": "#/definitions/domain.ArticleStatus"
                 },
                 "title": {
-                    "type": "string"
-                },
-                "update_files": {
                     "type": "string"
                 },
                 "updated_by": {
@@ -1107,36 +1055,18 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
-        },
-        "dto.UploadResponse": {
-            "type": "object",
-            "properties": {
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.Media"
-                    }
-                }
-            }
-        }
-    },
-    "securityDefinitions": {
-        "LoginAuth": {
-            "type": "apiKey",
-            "name": "Login",
-            "in": "header"
         }
     }
 }`
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "1.0",
-	Host:             "localhost:8080",
-	BasePath:         "/",
+	Version:          "",
+	Host:             "",
+	BasePath:         "",
 	Schemes:          []string{},
-	Title:            "Articles Service API",
-	Description:      "API для сервиса статей и комментариев",
+	Title:            "",
+	Description:      "",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

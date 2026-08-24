@@ -17,7 +17,7 @@ import (
 // @title Articles Service API
 // @version 1.0
 // @description API для сервиса статей и комментариев
-// @host localhost:8080
+// @host
 // @BasePath /
 
 // @securityDefinitions.apikey LoginAuth

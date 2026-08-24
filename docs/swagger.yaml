@@ -1,4 +1,3 @@
-basePath: /
 definitions:
   domain.Article:
     properties:
@@ -46,8 +45,6 @@ definitions:
       status:
         $ref: '#/definitions/domain.ArticleStatus'
       title:
-        type: string
-      update_files:
         type: string
       updated_by:
         type: string
@@ -148,19 +145,8 @@ definitions:
       text:
         type: string
     type: object
-  dto.UploadResponse:
-    properties:
-      media:
-        items:
-          $ref: '#/definitions/domain.Media'
-        type: array
-    type: object
-host: localhost:8080
 info:
   contact: {}
-  description: API для сервиса статей и комментариев
-  title: Articles Service API
-  version: "1.0"
 paths:
   /api/admin/articles/{id}:
     delete:
@@ -675,37 +661,6 @@ paths:
       summary: Мой профиль
       tags:
       - User
-  /api/upload:
-    post:
-      consumes:
-      - multipart/form-data
-      description: Загружает файлы и возвращает массив ссылок
-      parameters:
-      - description: Файлы для загрузки
-        in: formData
-        name: files
-        required: true
-        type: file
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/dto.UploadResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-      security:
-      - LoginAuth: []
-      summary: Загрузить файлы
-      tags:
-      - Upload
   /ping:
     get:
       description: Возвращает статус 200 если сервер работает
@@ -721,9 +676,4 @@ paths:
       summary: Проверка доступности сервера
       tags:
       - System
-securityDefinitions:
-  LoginAuth:
-    in: header
-    name: Login
-    type: apiKey
 swagger: "2.0"

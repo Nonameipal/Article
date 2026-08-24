@@ -1,13 +1,8 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "API для сервиса статей и комментариев",
-        "title": "Articles Service API",
-        "contact": {},
-        "version": "1.0"
+        "contact": {}
     },
-    "host": "localhost:8080",
-    "basePath": "/",
     "paths": {
         "/api/admin/articles/{id}": {
             "put": {
@@ -803,55 +798,6 @@
                 }
             }
         },
-        "/api/upload": {
-            "post": {
-                "security": [
-                    {
-                        "LoginAuth": []
-                    }
-                ],
-                "description": "Загружает файлы и возвращает массив ссылок",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Upload"
-                ],
-                "summary": "Загрузить файлы",
-                "parameters": [
-                    {
-                        "type": "file",
-                        "description": "Файлы для загрузки",
-                        "name": "files",
-                        "in": "formData",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/dto.UploadResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/dto.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/dto.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/ping": {
             "get": {
                 "description": "Возвращает статус 200 если сервер работает",
@@ -946,9 +892,6 @@
                     "$ref": "#/definitions/domain.ArticleStatus"
                 },
                 "title": {
-                    "type": "string"
-                },
-                "update_files": {
                     "type": "string"
                 },
                 "updated_by": {
@@ -1101,24 +1044,6 @@
                     "type": "string"
                 }
             }
-        },
-        "dto.UploadResponse": {
-            "type": "object",
-            "properties": {
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.Media"
-                    }
-                }
-            }
-        }
-    },
-    "securityDefinitions": {
-        "LoginAuth": {
-            "type": "apiKey",
-            "name": "Login",
-            "in": "header"
         }
     }
 }

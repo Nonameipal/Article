@@ -62,8 +62,7 @@ func (s *uploadService) UploadFiles(ctx context.Context, files []domain.UploadFi
 			mediaType := getMediaType(file.Filename)
 			ext := filepath.Ext(file.Filename)
 			uuid := generateUUID()
-			
-			// e.g. images/2026/08/20/uuid.jpg
+
 			generatedName := fmt.Sprintf("%ss/%s/%s%s", mediaType, datePath, uuid, ext)
 
 			url, err := s.storage.Save(gCtx, file, generatedName)

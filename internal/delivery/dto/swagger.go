@@ -10,7 +10,3 @@ type MeResponse struct {
 	Login    string                  `json:"login"`
 	Articles []domain.ArticlePreview `json:"articles"`
 }
-
-type UploadResponse struct {
-	Media []domain.Media `json:"media"`
-}

@@ -158,7 +158,6 @@ func (s *articleService) UpdateArticleFiles(ctx context.Context, login string, i
 	}
 
 	for i := range media {
-		// Софт делит старого файла такого же типа
 		if err := s.mediaRepo.DeleteByTypeAndArticleID(ctx, id, media[i].Type); err != nil {
 			return nil, err
 		}

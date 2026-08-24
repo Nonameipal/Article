@@ -31,9 +31,6 @@ func (h *Handler) InitRoutes() error {
 	protected.HandleFunc("/articles/{id}/comments", h.CreateComment).Methods(http.MethodPost)
 	protected.HandleFunc("/comments/{id}", h.UpdateComment).Methods(http.MethodPut)
 	protected.HandleFunc("/comments/{id}", h.DeleteComment).Methods(http.MethodDelete)
-	protected.HandleFunc("/upload", h.UploadFiles).Methods(http.MethodPost)
-
-	r.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 	admin := api.PathPrefix("/admin").Subrouter()
 	admin.Use(h.checkAdminAccess)
 	admin.HandleFunc("/articles/{id}", h.AdminUpdateArticle).Methods(http.MethodPut)
