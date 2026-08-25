@@ -22,7 +22,7 @@ type Article struct {
 	CreatedAt   time.Time     `json:"created_at"`
 	UpdatedAt   *time.Time    `json:"updated_at,omitempty"`
 	Media       []Media       `json:"media,omitempty"`
-	Comments    []Comment     `json:"comments,omitempty"`
+	Comments    []Comment     `json:"comments"`
 }
 
 type ArticlePreview struct {
@@ -50,7 +50,7 @@ type Comment struct {
 	ArticleID int64      `json:"article_id"`
 	CreatedBy string     `json:"created_by"`
 	UpdatedBy *string    `json:"updated_by,omitempty"`
-	ParentID  *int64     `json:"parent_id,omitempty"`
+	ParentID  *int64     `json:"parent_id" swaggertype:"integer" extensions:"x-nullable,true"`
 	Text      string     `json:"text"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`

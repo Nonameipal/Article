@@ -72,6 +72,7 @@ definitions:
         type: integer
       parent_id:
         type: integer
+        x-nullable: true
       replies:
         items:
           $ref: '#/definitions/domain.Comment'
@@ -102,6 +103,7 @@ definitions:
     properties:
       parent_id:
         type: integer
+        x-nullable: true
       text:
         type: string
     type: object
@@ -344,40 +346,6 @@ paths:
       tags:
       - Articles
   /api/articles/{id}:
-    delete:
-      description: Удаляет статью (только если вы автор). Возвращает сообщение.
-      parameters:
-      - description: ID статьи
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-      security:
-      - LoginAuth: []
-      summary: Удалить свою статью
-      tags:
-      - Articles
     get:
       description: Возвращает полную статью со всеми медиа и деревом комментариев
       parameters:
@@ -402,46 +370,6 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       summary: Получить статью по ID
-      tags:
-      - Articles
-    put:
-      consumes:
-      - application/json
-      description: Обновляет статью (только если вы автор)
-      parameters:
-      - description: ID статьи
-        in: path
-        name: id
-        required: true
-        type: integer
-      - description: Новые данные статьи
-        in: body
-        name: input
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateArticleRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/domain.Article'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-      security:
-      - LoginAuth: []
-      summary: Обновить свою статью
       tags:
       - Articles
   /api/articles/{id}/comments:
@@ -506,49 +434,6 @@ paths:
       summary: Создать комментарий
       tags:
       - Comments
-  /api/articles/{id}/files:
-    put:
-      consumes:
-      - multipart/form-data
-      description: Позволяет заменить картинку (обложку) и/или видео статьи
-      parameters:
-      - description: ID статьи
-        in: path
-        name: id
-        required: true
-        type: integer
-      - description: Новая обложка (картинка)
-        in: formData
-        name: cover
-        type: file
-      - description: Новое видео
-        in: formData
-        name: video
-        type: file
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/domain.Article'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/dto.ErrorResponse'
-      security:
-      - LoginAuth: []
-      summary: Обновить файлы статьи
-      tags:
-      - Articles
   /api/articles/search:
     get:
       description: Ищет статьи по заголовку и описанию
@@ -668,6 +553,139 @@ paths:
       security:
       - LoginAuth: []
       summary: Мой профиль
+      tags:
+      - User
+  /api/me/articles/{id}:
+    delete:
+      description: Удаляет статью. Доступно только автору статьи.
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Удалить свою статью (из профиля)
+      tags:
+      - User
+    put:
+      consumes:
+      - multipart/form-data
+      description: Обновляет статью пользователя через form-data. Передавайте только
+        те поля, которые хотите изменить. Доступно только автору статьи.
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Заголовок (не менять — не передавать)
+        in: formData
+        name: title
+        type: string
+      - description: Описание (не менять — не передавать)
+        in: formData
+        name: description
+        type: string
+      - description: Текст статьи (не менять — не передавать)
+        in: formData
+        name: text
+        type: string
+      - description: Новая обложка (картинка)
+        in: formData
+        name: cover
+        type: file
+      - description: Новое видео
+        in: formData
+        name: video
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Обновить свою статью (из профиля)
+      tags:
+      - User
+  /api/me/articles/{id}/files:
+    put:
+      consumes:
+      - multipart/form-data
+      description: Позволяет заменить обложку и/или видео своей статьи.
+      parameters:
+      - description: ID статьи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новая обложка (картинка)
+        in: formData
+        name: cover
+        type: file
+      - description: Новое видео
+        in: formData
+        name: video
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Article'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Обновить файлы своей статьи
       tags:
       - User
   /ping:

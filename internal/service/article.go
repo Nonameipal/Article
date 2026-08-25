@@ -111,40 +111,59 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 		return nil, errs.ErrAccessDenied
 	}
 
-	title = strings.TrimSpace(title)
-	description = strings.TrimSpace(description)
-	coverURL = strings.TrimSpace(coverURL)
-	text = strings.TrimSpace(text)
-	
-	if title == "" || text == "" {
-		return nil, errs.ErrInvalidFieldValue
+	// Partial update: обновляем только непустые поля
+	changed := false
+	if v := strings.TrimSpace(title); v != "" {
+		article.Title = v
+		changed = true
 	}
-	if err := validateMedia(media); err != nil {
-		return nil, err
+	if v := strings.TrimSpace(description); v != "" {
+		article.Description = v
+		changed = true
+	}
+	if v := strings.TrimSpace(coverURL); v != "" {
+		article.CoverURL = v
+		changed = true
+	}
+	if v := strings.TrimSpace(text); v != "" {
+		article.Text = v
+		changed = true
 	}
 
-	article.UpdatedBy = &login
-	article.Title = title
-	article.Description = description
-	article.CoverURL = coverURL
-	article.Text = text
-	article.Status = domain.ArticleStatusEdited
+	// Обновляем медиа только если переданы новые файлы
+	if len(media) > 0 {
+		if err := validateMedia(media); err != nil {
+			return nil, err
+		}
+		if err := s.mediaRepo.DeleteByArticleID(ctx, id); err != nil {
+			return nil, err
+		}
+		for i := range media {
+			media[i].ArticleID = id
+			media[i].SortOrder = i + 1
+		}
+		savedMedia, err := s.mediaRepo.CreateMany(ctx, media)
+		if err != nil {
+			return nil, err
+		}
+		article.Media = savedMedia
+		changed = true
+	} else {
+		// Подгружаем существующие медиа для ответа
+		existing, err := s.mediaRepo.GetByArticleID(ctx, id)
+		if err == nil {
+			article.Media = existing
+		}
+	}
 
-	if err := s.repo.Update(ctx, article); err != nil {
-		return nil, err
+	if changed {
+		article.UpdatedBy = &login
+		article.Status = domain.ArticleStatusEdited
+		if err := s.repo.Update(ctx, article); err != nil {
+			return nil, err
+		}
 	}
-	if err := s.mediaRepo.DeleteByArticleID(ctx, id); err != nil {
-		return nil, err
-	}
-	for i := range media {
-		media[i].ArticleID = id
-		media[i].SortOrder = i + 1
-	}
-	savedMedia, err := s.mediaRepo.CreateMany(ctx, media)
-	if err != nil {
-		return nil, err
-	}
-	article.Media = savedMedia
+
 	return article, nil
 }
 
