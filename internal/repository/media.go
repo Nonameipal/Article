@@ -4,14 +4,14 @@ import (
 	"context"
 
 	"Post/internal/domain"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/gorm"
 )
 
 type mediaRepository struct {
-	db *pgxpool.Pool
+	db *gorm.DB
 }
 
-func NewMediaRepository(db *pgxpool.Pool) *mediaRepository {
+func NewMediaRepository(db *gorm.DB) *mediaRepository {
 	return &mediaRepository{db: db}
 }
 
@@ -19,48 +19,28 @@ func (r *mediaRepository) CreateMany(ctx context.Context, media []domain.Media) 
 	if len(media) == 0 {
 		return media, nil
 	}
-
-	for i, item := range media {
-		err := r.db.QueryRow(ctx, `
-			INSERT INTO article_media (article_id, type, url, sort_order)
-			VALUES ($1, $2, $3, $4)
-			RETURNING id, created_at`, item.ArticleID, item.Type, item.URL, item.SortOrder).
-			Scan(&media[i].ID, &media[i].CreatedAt)
-		if err != nil {
-			return nil, err
-		}
+	err := r.db.WithContext(ctx).Create(&media).Error
+	if err != nil {
+		return nil, err
 	}
 	return media, nil
 }
 
 func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Media, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, article_id, type, url, sort_order, created_at
-		FROM article_media
-		WHERE article_id = $1 AND deleted_at IS NULL
-		ORDER BY sort_order, id`, articleID)
+	var result []domain.Media
+	err := r.db.WithContext(ctx).Where("article_id = ? AND deleted_at IS NULL", articleID).
+		Order("sort_order ASC, id ASC").
+		Find(&result).Error
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	result := make([]domain.Media, 0)
-	for rows.Next() {
-		var item domain.Media
-		if err := rows.Scan(&item.ID, &item.ArticleID, &item.Type, &item.URL, &item.SortOrder, &item.CreatedAt); err != nil {
-			return nil, err
-		}
-		result = append(result, item)
-	}
-	return result, rows.Err()
+	return result, nil
 }
 
 func (r *mediaRepository) DeleteByArticleID(ctx context.Context, articleID int64) error {
-	_, err := r.db.Exec(ctx, `UPDATE article_media SET deleted_at = NOW() WHERE article_id = $1 AND deleted_at IS NULL`, articleID)
-	return err
+	return r.db.WithContext(ctx).Model(&domain.Media{}).Where("article_id = ? AND deleted_at IS NULL", articleID).Update("deleted_at", gorm.Expr("NOW()")).Error
 }
 
 func (r *mediaRepository) DeleteByTypeAndArticleID(ctx context.Context, articleID int64, mediaType string) error {
-	_, err := r.db.Exec(ctx, `UPDATE article_media SET deleted_at = NOW() WHERE article_id = $1 AND type = $2 AND deleted_at IS NULL`, articleID, mediaType)
-	return err
+	return r.db.WithContext(ctx).Model(&domain.Media{}).Where("article_id = ? AND type = ? AND deleted_at IS NULL", articleID, mediaType).Update("deleted_at", gorm.Expr("NOW()")).Error
 }

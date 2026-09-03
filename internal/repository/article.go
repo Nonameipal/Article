@@ -6,187 +6,99 @@ import (
 
 	"Post/internal/domain"
 	"Post/internal/errs"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/gorm"
 )
 
 type articleRepository struct {
-	db *pgxpool.Pool
+	db *gorm.DB
 }
 
-func NewArticleRepository(db *pgxpool.Pool) *articleRepository {
+func NewArticleRepository(db *gorm.DB) *articleRepository {
 	return &articleRepository{db: db}
 }
 
 func (r *articleRepository) Create(ctx context.Context, article *domain.Article) error {
-	return r.db.QueryRow(ctx, `
-		INSERT INTO articles (created_by, title, description, cover_url, text, status)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		RETURNING id, created_at, updated_at`,
-		article.CreatedBy, article.Title, article.Description, article.CoverURL, article.Text, article.Status,
-	).Scan(&article.ID, &article.CreatedAt, &article.UpdatedAt)
+	return r.db.WithContext(ctx).Omit("Media", "Comments").Create(article).Error
 }
 
 func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Article, error) {
-	article := &domain.Article{}
-	err := r.db.QueryRow(ctx, `
-		SELECT id, created_by, updated_by, title, description, cover_url, text, status, created_at, updated_at
-		FROM articles
-		WHERE id = $1
-		  AND status <> 'deleted'`, id,
-	).Scan(
-		&article.ID,
-		&article.CreatedBy,
-		&article.UpdatedBy,
-		&article.Title,
-		&article.Description,
-		&article.CoverURL,
-		&article.Text,
-		&article.Status,
-		&article.CreatedAt,
-		&article.UpdatedAt,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var article domain.Article
+	err := r.db.WithContext(ctx).Where("id = ? AND status <> ?", id, domain.ArticleStatusDeleted).First(&article).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errs.ErrArticleNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	return article, nil
+	return &article, nil
 }
 
 func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]domain.ArticlePreview, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, created_by, updated_by, title, description, cover_url, status, created_at
-		FROM articles
-		WHERE status <> 'deleted'
-		ORDER BY created_at DESC
-		LIMIT $1 OFFSET $2`, limit, offset)
+	var articles []domain.ArticlePreview
+	err := r.db.WithContext(ctx).Table("articles").
+		Where("status <> ?", domain.ArticleStatusDeleted).
+		Order("created_at DESC").
+		Limit(limit).Offset(offset).
+		Find(&articles).Error
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	articles := make([]domain.ArticlePreview, 0)
-	for rows.Next() {
-		var article domain.ArticlePreview
-		if err := rows.Scan(
-			&article.ID,
-			&article.CreatedBy,
-			&article.UpdatedBy,
-			&article.Title,
-			&article.Description,
-			&article.CoverURL,
-			&article.Status,
-			&article.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		articles = append(articles, article)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return articles, nil
 }
 
 func (r *articleRepository) GetByAuthor(ctx context.Context, login string) ([]domain.ArticlePreview, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, created_by, updated_by, title, description, cover_url, status, created_at
-		FROM articles
-		WHERE created_by = $1 AND status <> 'deleted'
-		ORDER BY created_at DESC`, login)
+	var articles []domain.ArticlePreview
+	err := r.db.WithContext(ctx).Table("articles").
+		Where("created_by = ? AND status <> ?", login, domain.ArticleStatusDeleted).
+		Order("created_at DESC").
+		Find(&articles).Error
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	articles := make([]domain.ArticlePreview, 0)
-	for rows.Next() {
-		var article domain.ArticlePreview
-		if err := rows.Scan(
-			&article.ID,
-			&article.CreatedBy,
-			&article.UpdatedBy,
-			&article.Title,
-			&article.Description,
-			&article.CoverURL,
-			&article.Status,
-			&article.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		articles = append(articles, article)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return articles, nil
 }
 
 func (r *articleRepository) Search(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, created_by, updated_by, title, description, cover_url, status, created_at
-		FROM articles
-		WHERE (title ILIKE $1 OR description ILIKE $1)
-		  AND status <> 'deleted'
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`, "%"+query+"%", limit, offset)
+	var articles []domain.ArticlePreview
+	err := r.db.WithContext(ctx).Table("articles").
+		Where("(title ILIKE ? OR description ILIKE ?) AND status <> ?", "%"+query+"%", "%"+query+"%", domain.ArticleStatusDeleted).
+		Order("created_at DESC").
+		Limit(limit).Offset(offset).
+		Find(&articles).Error
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	articles := make([]domain.ArticlePreview, 0)
-	for rows.Next() {
-		var article domain.ArticlePreview
-		if err := rows.Scan(
-			&article.ID,
-			&article.CreatedBy,
-			&article.UpdatedBy,
-			&article.Title,
-			&article.Description,
-			&article.CoverURL,
-			&article.Status,
-			&article.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		articles = append(articles, article)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return articles, nil
 }
 
 func (r *articleRepository) Update(ctx context.Context, article *domain.Article) error {
-	result, err := r.db.Exec(ctx, `
-		UPDATE articles
-		SET updated_by = $1, title = $2, description = $3, cover_url = $4, text = $5, status = $6, updated_at = NOW()
-		WHERE id = $7`,
-		article.UpdatedBy, article.Title, article.Description, article.CoverURL, article.Text, article.Status, article.ID,
-	)
-	if err != nil {
-		return err
+	result := r.db.WithContext(ctx).Model(&domain.Article{}).Where("id = ?", article.ID).Updates(map[string]interface{}{
+		"updated_by":  article.UpdatedBy,
+		"title":       article.Title,
+		"description": article.Description,
+		"cover_url":   article.CoverURL,
+		"text":        article.Text,
+		"status":      article.Status,
+		"updated_at":  gorm.Expr("NOW()"),
+	})
+	if result.Error != nil {
+		return result.Error
 	}
-	if result.RowsAffected() == 0 {
+	if result.RowsAffected == 0 {
 		return errs.ErrArticleNotFound
 	}
 	return nil
 }
 
 func (r *articleRepository) Delete(ctx context.Context, id int64) error {
-	commandTag, err := r.db.Exec(ctx, `
-		UPDATE articles
-		SET status = $1,
-			updated_at = NOW()
-		WHERE id = $2
-		  AND status <> $1`, domain.ArticleStatusDeleted, id)
-	if err != nil {
-		return err
+	result := r.db.WithContext(ctx).Model(&domain.Article{}).Where("id = ? AND status <> ?", id, domain.ArticleStatusDeleted).Updates(map[string]interface{}{
+		"status":     domain.ArticleStatusDeleted,
+		"updated_at": gorm.Expr("NOW()"),
+	})
+	if result.Error != nil {
+		return result.Error
 	}
-	if commandTag.RowsAffected() == 0 {
+	if result.RowsAffected == 0 {
 		return errs.ErrArticleNotFound
 	}
 	return nil

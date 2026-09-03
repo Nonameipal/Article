@@ -3,13 +3,17 @@ package database
 import (
 	"context"
 	"fmt"
-	"os"
+	"time"
 
 	"Post/internal/configs"
+	"Post/internal/domain"
 	appLogger "Post/internal/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
-func InitConnection(ctx context.Context) (*pgxpool.Pool, error) {
+
+func InitConnection(ctx context.Context) (*gorm.DB, error) {
 	connectionConfigs := configs.AppSettings.PostgresParams
 	connStr := fmt.Sprintf(
 		"postgresql://%s:%s@%s:%s/%s?sslmode=disable",
@@ -20,38 +24,57 @@ func InitConnection(ctx context.Context) (*pgxpool.Pool, error) {
 		connectionConfigs.Database,
 	)
 
-	pool, err := pgxpool.New(ctx, connStr)
-	if err != nil {
-		return nil, err
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		return nil, err
-	}
+	var db *gorm.DB
+	var err error
 
-	appLogger.GetLogger().Info().Msg("postgres connection established")
-
-	migrationFiles := []string{
-		"migrations/0001_create_users_table.up.sql",
-		"migrations/0002_create_articles_table.up.sql",
-		"migrations/0003_create_comments_table.up.sql",
-		"migrations/0004_create_article_media_table.up.sql",
-	}
-	for _, file := range migrationFiles {
-		content, err := os.ReadFile(file)
+	// Retry connection for up to 30 seconds (useful for docker-compose startup)
+	for i := 0; i < 15; i++ {
+		db, err = gorm.Open(postgres.Open(connStr), &gorm.Config{
+			Logger: logger.Default.LogMode(logger.Info),
+		})
 		if err == nil {
-			_, err = pool.Exec(ctx, string(content))
-			if err != nil {
-				appLogger.GetLogger().Error().Err(err).Msgf("failed to execute migration %s", file)
+			sqlDB, errDB := db.DB()
+			if errDB == nil {
+				err = sqlDB.PingContext(ctx)
+				if err == nil {
+					break
+				}
+			} else {
+				err = errDB
 			}
 		}
+		appLogger.GetLogger().Warn().Msg("waiting for database to be ready...")
+		time.Sleep(2 * time.Second)
+	}
+	
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 
-	return pool, nil
+	appLogger.GetLogger().Info().Msg("gorm connection established, running AutoMigrate...")
+	
+	// AutoMigrate tables using GORM models
+	err = db.AutoMigrate(
+		&domain.Article{},
+		&domain.User{},
+		&domain.Comment{},
+		&domain.Media{},
+	)
+	if err != nil {
+		appLogger.GetLogger().Error().Err(err).Msg("failed to run AutoMigrate")
+		return nil, err
+	}
+
+	appLogger.GetLogger().Info().Msg("AutoMigrate completed successfully")
+
+	return db, nil
 }
 
-func CloseConnection(db *pgxpool.Pool) {
+func CloseConnection(db *gorm.DB) {
 	if db != nil {
-		db.Close()
+		sqlDB, err := db.DB()
+		if err == nil {
+			sqlDB.Close()
+		}
 	}
 }

@@ -6,26 +6,21 @@ import (
 
 	"Post/internal/domain"
 	"Post/internal/errs"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/gorm"
 )
 
 type userRepository struct {
-	db *pgxpool.Pool
+	db *gorm.DB
 }
 
-func NewUserRepository(db *pgxpool.Pool) *userRepository {
+func NewUserRepository(db *gorm.DB) *userRepository {
 	return &userRepository{db: db}
 }
 
 func (r *userRepository) GetByLogin(ctx context.Context, login string) (*domain.User, error) {
 	var user domain.User
-	err := r.db.QueryRow(ctx, `
-		SELECT id, login, role
-		FROM users
-		WHERE login = $1`, login,
-	).Scan(&user.ID, &user.Login, &user.Role)
-	if errors.Is(err, pgx.ErrNoRows) {
+	err := r.db.WithContext(ctx).Where("login = ?", login).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errs.ErrUserNotFound
 	}
 	if err != nil {
