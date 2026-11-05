@@ -12,10 +12,11 @@ import (
 type commentService struct {
 	repo        ports.CommentRepository
 	articleRepo ports.ArticleRepository
+	likeRepo    ports.LikeRepository
 }
 
-func NewCommentService(repo ports.CommentRepository, articleRepo ports.ArticleRepository) ports.CommentService {
-	return &commentService{repo: repo, articleRepo: articleRepo}
+func NewCommentService(repo ports.CommentRepository, articleRepo ports.ArticleRepository, likeRepo ports.LikeRepository) ports.CommentService {
+	return &commentService{repo: repo, articleRepo: articleRepo, likeRepo: likeRepo}
 }
 
 func (s *commentService) CreateComment(ctx context.Context, login string, articleID int64, parentID *int64, text string) (*domain.Comment, error) {
@@ -99,6 +100,16 @@ func (s *commentService) DeleteComment(ctx context.Context, login string, id int
 		return errs.ErrAccessDenied
 	}
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *commentService) TurnCommentLike(ctx context.Context, login string, commentID int64) (bool, error) {
+	if commentID <= 0 {
+		return false, errs.ErrInvalidID
+	}
+	if _, err := s.repo.GetByID(ctx, commentID); err != nil {
+		return false, errs.ErrCommentNotFound
+	}
+	return s.likeRepo.TurnCommentLike(ctx, commentID, login)
 }
 
 func buildCommentTree(comments []domain.Comment) []domain.Comment {

@@ -103,3 +103,20 @@ func (r *articleRepository) Delete(ctx context.Context, id int64) error {
 	}
 	return nil
 }
+
+func (r *articleRepository) LikeArticle(ctx context.Context, articleID int64, login string) error {
+	var like domain.ArticleLike
+	result := r.db.WithContext(ctx).Where("article_id = ? AND created_by = ?", articleID, login).Delete(&like)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected > 0 {
+		return nil
+	}
+
+	like = domain.ArticleLike{
+		ArticleID: articleID,
+		CreatedBy: login,
+	}
+	return r.db.WithContext(ctx).Create(&like).Error
+}

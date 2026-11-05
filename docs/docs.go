@@ -494,6 +494,61 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/articles/{id}/like": {
+            "post": {
+                "security": [
+                    {
+                        "LoginAuth": []
+                    }
+                ],
+                "description": "Если лайка нет — ставит, если уже есть — убирает (тоггл)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Articles"
+                ],
+                "summary": "Поставить/убрать лайк на статью",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID статьи",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "status: ok",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/comments/{id}": {
             "put": {
                 "security": [
@@ -602,6 +657,61 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/comments/{id}/like": {
+            "post": {
+                "security": [
+                    {
+                        "LoginAuth": []
+                    }
+                ],
+                "description": "Если лайка нет — ставит, если уже есть — убирает (тоггл)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Comments"
+                ],
+                "summary": "Поставить/убрать лайк на комментарий",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID комментария",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "liked: true/false",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/me": {
             "get": {
                 "security": [
@@ -640,7 +750,7 @@ const docTemplate = `{
                         "LoginAuth": []
                     }
                 ],
-                "description": "Обновляет статью пользователя через form-data. Передавайте только те поля, которые хотите изменить. Доступно только автору статьи.",
+                "description": "Обновляет статью пользователя. Передавайте только те поля, которые хотите изменить. Доступно только автору статьи.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -650,7 +760,7 @@ const docTemplate = `{
                 "tags": [
                     "User"
                 ],
-                "summary": "Обновить свою статью (из профиля)",
+                "summary": "Обновить свою статью",
                 "parameters": [
                     {
                         "type": "integer",
@@ -661,19 +771,19 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Заголовок (не менять — не передавать)",
+                        "description": "Заголовок",
                         "name": "title",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "Описание (не менять — не передавать)",
+                        "description": "Описание ",
                         "name": "description",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "Текст статьи (не менять — не передавать)",
+                        "description": "Текст статьи",
                         "name": "text",
                         "in": "formData"
                     },
@@ -730,7 +840,7 @@ const docTemplate = `{
                 "tags": [
                     "User"
                 ],
-                "summary": "Удалить свою статью (из профиля)",
+                "summary": "Удалить свою статью",
                 "parameters": [
                     {
                         "type": "integer",
@@ -965,6 +1075,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "integer"
+                },
+                "likes_count": {
                     "type": "integer"
                 },
                 "parent_id": {

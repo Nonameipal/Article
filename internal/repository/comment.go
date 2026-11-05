@@ -23,7 +23,10 @@ func (r *commentRepository) Create(ctx context.Context, comment *domain.Comment)
 
 func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comment, error) {
 	var comment domain.Comment
-	err := r.db.WithContext(ctx).Where("id = ? AND deleted_at IS NULL", id).First(&comment).Error
+	err := r.db.WithContext(ctx).Model(&domain.Comment{}).
+		Select("comments.*, (SELECT COUNT(*) FROM comment_likes WHERE comment_likes.comment_id = comments.id) AS like_count").
+		Where("id = ? AND deleted_at IS NULL", id).
+		First(&comment).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errs.ErrCommentNotFound
 	}
@@ -35,7 +38,9 @@ func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comm
 
 func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Comment, error) {
 	var comments []domain.Comment
-	err := r.db.WithContext(ctx).Where("article_id = ? AND deleted_at IS NULL", articleID).
+	err := r.db.WithContext(ctx).Model(&domain.Comment{}).
+		Select("comments.*, (SELECT COUNT(*) FROM comment_likes WHERE comment_likes.comment_id = comments.id) AS like_count").
+		Where("article_id = ? AND deleted_at IS NULL", articleID).
 		Order("created_at ASC, id ASC").
 		Find(&comments).Error
 	if err != nil {

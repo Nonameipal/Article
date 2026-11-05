@@ -14,4 +14,5 @@ var (
 	ErrAccessDenied          = errors.New("access denied")
 	ErrParentCommentNotFound = errors.New("parent comment not found")
 	ErrParentArticleMismatch = errors.New("parent comment belongs to another article")
+	ErrLikeNotFound          = errors.New("like not found")
 )

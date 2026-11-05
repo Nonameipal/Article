@@ -5,6 +5,7 @@ import (
 
 	"Post/internal/delivery/dto"
 	"Post/internal/errs"
+
 	"github.com/gorilla/mux"
 )
 
@@ -129,6 +130,36 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// @Summary Поставить/убрать лайк на комментарий
+// @Description Если лайка нет — ставит, если уже есть — убирает (тоггл)
+// @Tags Comments
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID комментария"
+// @Success 200 {object} map[string]bool "liked: true/false"
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 404 {object} dto.ErrorResponse
+// @Router /api/comments/{id}/like [post]
+func (h *Handler) TurnCommentLike(w http.ResponseWriter, r *http.Request) {
+	userLogin, ok := currentUserLogin(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	liked, err := h.commentService.TurnCommentLike(r.Context(), userLogin, id)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"liked": liked})
 }
 
 func parseArticleID(r *http.Request) (int64, error) {

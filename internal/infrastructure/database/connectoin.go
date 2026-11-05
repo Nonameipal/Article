@@ -45,18 +45,20 @@ func InitConnection(ctx context.Context) (*gorm.DB, error) {
 		appLogger.GetLogger().Warn().Msg("waiting for database to be ready...")
 		time.Sleep(2 * time.Second)
 	}
-	
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 
 	appLogger.GetLogger().Info().Msg("gorm connection established, running AutoMigrate...")
-	
+
 	err = db.AutoMigrate(
 		&domain.Article{},
 		&domain.User{},
 		&domain.Comment{},
 		&domain.Media{},
+		&domain.CommentLike{},
+		&domain.ArticleLike{},
 	)
 	if err != nil {
 		appLogger.GetLogger().Error().Err(err).Msg("failed to run AutoMigrate")

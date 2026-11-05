@@ -59,8 +59,29 @@ type Comment struct {
 	UpdatedBy *string    `gorm:"type:varchar(255)" json:"updated_by,omitempty"`
 	ParentID  *int64     `gorm:"type:integer" json:"parent_id" swaggertype:"integer" extensions:"x-nullable,true"`
 	Text      string     `gorm:"type:text;not null" json:"text"`
+	LikeCount int        `gorm:"->" json:"likes_count"`
 	CreatedAt time.Time  `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
 	UpdatedAt *time.Time `gorm:"type:timestamptz" json:"updated_at,omitempty"`
 	DeletedAt *time.Time `gorm:"type:timestamptz" json:"-"`
 	Replies   []Comment  `gorm:"foreignKey:ParentID;references:ID" json:"replies,omitempty"`
+}
+
+type CommentLike struct {
+	CommentID int64     `gorm:"primaryKey;type:bigint;not null" json:"comment_id"`
+	CreatedBy string    `gorm:"primaryKey;type:varchar(255);not null" json:"created_by"`
+	CreatedAt time.Time `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
+}
+
+func (CommentLike) TableName() string {
+	return "comment_likes"
+}
+
+type ArticleLike struct {
+	ArticleID int64     `gorm:"primaryKey;type:bigint;not null" json:"article_id"`
+	CreatedBy string    `gorm:"primaryKey;type:varchar(255);not null" json:"created_by"`
+	CreatedAt time.Time `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
+}
+
+func (ArticleLike) TableName() string {
+	return "article_likes"
 }

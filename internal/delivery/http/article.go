@@ -21,7 +21,6 @@ import (
 func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
-
 // @Summary Создать статью
 // @Description Создаёт новую статью от лица пользователя вместе с файлами
 // @Tags Articles
@@ -261,4 +260,34 @@ func parsePagination(r *http.Request) (int, int, error) {
 		offset = parsed
 	}
 	return limit, offset, nil
+}
+
+
+// @Summary Поставить/убрать лайк на статью
+// @Description Если лайка нет — ставит, если уже есть — убирает (тоггл)
+// @Tags Articles
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID статьи"
+// @Success 200 {object} map[string]string "status: ok"
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 404 {object} dto.ErrorResponse
+// @Router /api/articles/{id}/like [post]
+func (h *Handler) TurnArticleLike(w http.ResponseWriter, r *http.Request) {
+	userLogin, ok := currentUserLogin(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	if err := h.articleService.ArticleLike(r.Context(), id, userLogin); err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
