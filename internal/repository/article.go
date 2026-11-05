@@ -6,6 +6,7 @@ import (
 
 	"Post/internal/domain"
 	"Post/internal/errs"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -190,4 +191,23 @@ func (r *articleRepository) Delete(ctx context.Context, id int64) error {
 		return errs.ErrArticleNotFound
 	}
 	return nil
+}
+func (r *articleRepository) LikeArticle(ctx context.Context, articleID int64, login string) error {
+
+	var exists bool
+	err := r.db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM article_likes WHERE article_id = $1 AND created_by = $2)", articleID, login).Scan(&exists)
+	if err != nil {
+		return err
+	}
+
+	if exists {
+
+		_, err = r.db.Exec(ctx, "DELETE FROM article_likes WHERE article_id = $1 AND created_by = $2", articleID, login)
+		return err
+	} else {
+
+		_, err = r.db.Exec(ctx, "INSERT INTO article_likes (article_id, created_by) VALUES ($1, $2)", articleID, login)
+		return err
+	}
+
 }

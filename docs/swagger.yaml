@@ -70,6 +70,8 @@ definitions:
         type: string
       id:
         type: integer
+      likes_count:
+        type: integer
       parent_id:
         type: integer
       replies:
@@ -651,6 +653,41 @@ paths:
       summary: Обновить комментарий
       tags:
       - Comments
+  /api/comments/{id}/like:
+    post:
+      description: Если лайка нет — ставит, если уже есть — убирает (тоггл)
+      parameters:
+      - description: ID комментария
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'liked: true/false'
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - LoginAuth: []
+      summary: Поставить/Убрать лайк на комментарии
+      tags:
+      - CommentsLike
   /api/me:
     get:
       description: Возвращает логин текущего пользователя и все его статьи

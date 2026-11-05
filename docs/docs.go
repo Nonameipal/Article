@@ -784,6 +784,61 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/comments/{id}/like": {
+            "post": {
+                "security": [
+                    {
+                        "LoginAuth": []
+                    }
+                ],
+                "description": "Если лайка нет — ставит, если уже есть — убирает (тоггл)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "CommentsLike"
+                ],
+                "summary": "Поставить/Убрать лайк на комментарии",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID комментария",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "liked: true/false",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/me": {
             "get": {
                 "security": [
@@ -942,6 +997,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "integer"
+                },
+                "likes_count": {
                     "type": "integer"
                 },
                 "parent_id": {

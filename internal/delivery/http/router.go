@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	_ "Post/docs"
+
 	"github.com/gorilla/mux"
 	httpSwagger "github.com/swaggo/http-swagger"
 )
@@ -29,8 +30,12 @@ func (h *Handler) InitRoutes() error {
 	protected.HandleFunc("/articles/{id}/files", h.UpdateFiles).Methods(http.MethodPut)
 	protected.HandleFunc("/articles/{id}", h.DeleteArticle).Methods(http.MethodDelete)
 	protected.HandleFunc("/articles/{id}/comments", h.CreateComment).Methods(http.MethodPost)
+
 	protected.HandleFunc("/comments/{id}", h.UpdateComment).Methods(http.MethodPut)
 	protected.HandleFunc("/comments/{id}", h.DeleteComment).Methods(http.MethodDelete)
+
+	protected.HandleFunc("/comments/{id}/like", h.TurnCommentLike).Methods(http.MethodPost)
+
 	admin := api.PathPrefix("/admin").Subrouter()
 	admin.Use(h.checkAdminAccess)
 	admin.HandleFunc("/articles/{id}", h.AdminUpdateArticle).Methods(http.MethodPut)

@@ -115,7 +115,7 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 	description = strings.TrimSpace(description)
 	coverURL = strings.TrimSpace(coverURL)
 	text = strings.TrimSpace(text)
-	
+
 	if title == "" || text == "" {
 		return nil, errs.ErrInvalidFieldValue
 	}
@@ -161,7 +161,7 @@ func (s *articleService) UpdateArticleFiles(ctx context.Context, login string, i
 		if err := s.mediaRepo.DeleteByTypeAndArticleID(ctx, id, media[i].Type); err != nil {
 			return nil, err
 		}
-		
+
 		media[i].ArticleID = id
 		if media[i].Type == "image" {
 			media[i].SortOrder = 1
@@ -218,4 +218,16 @@ func normalizePagination(limit, offset int) (int, int) {
 		offset = 0
 	}
 	return limit, offset
+}
+
+func (s *articleService) ArticleLike(ctx context.Context, articleID int64, login string) error {
+	if articleID <= 0 {
+		return errs.ErrInvalidID
+	}
+	if _, err := s.repo.GetByID(ctx, articleID); 
+	err != nil {
+		return errs.ErrArticleNotFound
+	}
+
+	return s.repo.LikeArticle(ctx, articleID, login)
 }

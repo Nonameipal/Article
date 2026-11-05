@@ -5,6 +5,7 @@ import (
 
 	"Post/internal/delivery/dto"
 	"Post/internal/errs"
+
 	"github.com/gorilla/mux"
 )
 
@@ -108,7 +109,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 // @Tags Comments
 // @Security LoginAuth
 // @Param id path int true "ID комментария"
-// @Success 204
+// @Success 204 
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 401 {object} dto.ErrorResponse
 // @Failure 403 {object} dto.ErrorResponse
@@ -142,4 +143,34 @@ func parseArticleID(r *http.Request) (int64, error) {
 		return 0, errs.ErrInvalidID
 	}
 	return id, nil
+}
+
+// @Summary Поставить лайк 
+// @Description ставить лайки на коментарии по ID
+// @Tags CommentsLike
+// @Produce json
+// @Security LoginAuth
+// @Param id path int true "ID комментария"
+// @Success 200 {object} map[string]bool "liked: true/false"
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 401 {object} dto.ErrorResponse
+// @Failure 404 {object} dto.ErrorResponse
+// @Router /api/comments/{id}/like [post]
+func (h *Handler) TurnCommentLike(w http.ResponseWriter, r *http.Request) {
+	userLogin, ok := currentUserLogin(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	liked, err := h.commentService.TurnCommentLike(r.Context(), userLogin, id)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"liked": liked})
 }

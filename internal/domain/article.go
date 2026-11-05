@@ -46,14 +46,30 @@ type Media struct {
 }
 
 type Comment struct {
+	ID        int64    `json:"id"`
+	ArticleID int64    `json:"article_id"`
+	CreatedBy string   `json:"created_by"`
+	UpdatedBy *string  `json:"updated_by,omitempty"`
+	ParentID  *int64   `json:"parent_id,omitempty"`
+	Text      string   `json:"text"`
+	LikeCount int        `json:"likes_count"` 
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  *time.Time `json:"updated_at,omitempty"`
+	DeletedAt  *time.Time `json:"-"`
+	Replies    []Comment  `json:"replies,omitempty"`
+}
+
+type CommentLike struct {
 	ID        int64      `json:"id"`
-	ArticleID int64      `json:"article_id"`
-	CreatedBy string     `json:"created_by"`
-	UpdatedBy *string    `json:"updated_by,omitempty"`
-	ParentID  *int64     `json:"parent_id,omitempty"`
-	Text      string     `json:"text"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt *time.Time `json:"updated_at,omitempty"`
-	DeletedAt *time.Time `json:"-"`
-	Replies   []Comment  `json:"replies,omitempty"`
+	CommentID int64      `json:"comment_id, omitempy"`
+	CreatedBy string     `json:"created_by, omitempy"`
+	CreatedAt *time.Time `json:"created_at, omitempy"`
+	Status    bool       `json:"status, omitempy"`
+}
+type ArticleLike struct {
+	ID        int64      `json:"id, "`
+	ArticleID int64      `json:"acticle_id, omitempy"`
+	CreatedBy string     `json:"created_by, omitempy"`
+	CreatedAt *time.Time `json:"created_at, omitempy"`
+	Status    bool       `json:"status, omitempy"`
 }

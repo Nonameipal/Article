@@ -14,6 +14,7 @@ type ArticleRepository interface {
 	Search(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, error)
 	Update(ctx context.Context, article *domain.Article) error
 	Delete(ctx context.Context, id int64) error
+	LikeArticle(ctx context.Context, articleID int64, login string) error
 }
 
 type MediaRepository interface {
@@ -29,6 +30,9 @@ type CommentRepository interface {
 	GetByArticleID(ctx context.Context, articleID int64) ([]domain.Comment, error)
 	Update(ctx context.Context, comment *domain.Comment) error
 	Delete(ctx context.Context, id int64) error
+}
+type LikeRepository interface {
+	TurnCommentLike(ctx context.Context, commentID int64, login string) (bool, error)
 }
 
 type UserRepository interface {

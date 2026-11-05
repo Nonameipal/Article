@@ -14,6 +14,8 @@ type ArticleService interface {
 	UpdateArticle(ctx context.Context, login string, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error)
 	UpdateArticleFiles(ctx context.Context, login string, id int64, coverURL string, media []domain.Media) (*domain.Article, error)
 	DeleteArticle(ctx context.Context, login string, id int64) error
+
+	ArticleLike(ctx context.Context, articleID int64, login string) error
 }
 
 type CommentService interface {
@@ -21,6 +23,8 @@ type CommentService interface {
 	GetArticleComments(ctx context.Context, articleID int64) ([]domain.Comment, error)
 	UpdateComment(ctx context.Context, login string, id int64, text string) (*domain.Comment, error)
 	DeleteComment(ctx context.Context, login string, id int64) error
+
+	TurnCommentLike(ctx context.Context, login string, commentID int64) (bool, error)
 }
 
 type AdminService interface {
@@ -35,4 +39,11 @@ type UserService interface {
 
 type UploadService interface {
 	UploadFiles(ctx context.Context, files []domain.UploadFile) ([]domain.Media, error)
+}
+
+type LikeService interface {
+	CreateLikeComment(ctx context.Context, commentID int64) (*domain.CommentLike, error)
+	GetLikeCommentByID(ctx context.Context, commentID int64) (domain.CommentLike, error)
+	UpdateLikeComment(cx context.Context, commentID int64) (domain.CommentLike, error)
+	DeleteLikeComment(ctx context.Context, commentID int64)
 }

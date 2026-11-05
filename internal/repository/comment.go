@@ -6,6 +6,7 @@ import (
 
 	"Post/internal/domain"
 	"Post/internal/errs"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -43,6 +44,7 @@ func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comm
 		&comment.Text,
 		&comment.CreatedAt,
 		&comment.UpdatedAt,
+		&comment.LikeCount,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errs.ErrCommentNotFound
@@ -77,6 +79,7 @@ func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64)
 			&comment.Text,
 			&comment.CreatedAt,
 			&comment.UpdatedAt,
+			&comment.LikeCount,
 		); err != nil {
 			return nil, err
 		}
