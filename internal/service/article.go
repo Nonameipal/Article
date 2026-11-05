@@ -111,7 +111,6 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 		return nil, errs.ErrAccessDenied
 	}
 
-	// Partial update: обновляем только непустые поля
 	changed := false
 	if v := strings.TrimSpace(title); v != "" {
 		article.Title = v
@@ -130,7 +129,7 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 		changed = true
 	}
 
-	// Обновляем медиа только если переданы новые файлы
+
 	if len(media) > 0 {
 		if err := validateMedia(media); err != nil {
 			return nil, err
@@ -149,7 +148,6 @@ func (s *articleService) UpdateArticle(ctx context.Context, login string, id int
 		article.Media = savedMedia
 		changed = true
 	} else {
-		// Подгружаем существующие медиа для ответа
 		existing, err := s.mediaRepo.GetByArticleID(ctx, id)
 		if err == nil {
 			article.Media = existing

@@ -35,16 +35,16 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// @Summary Обновить свою статью (из профиля)
-// @Description Обновляет статью пользователя через form-data. Передавайте только те поля, которые хотите изменить. Доступно только автору статьи.
+// @Summary Обновить свою статью
+// @Description Обновляет статью пользователя. Передавайте только те поля, которые хотите изменить. Доступно только автору статьи.
 // @Tags User
 // @Accept multipart/form-data
 // @Produce json
 // @Security LoginAuth
 // @Param id path int true "ID статьи"
-// @Param title formData string false "Заголовок (не менять — не передавать)"
-// @Param description formData string false "Описание (не менять — не передавать)"
-// @Param text formData string false "Текст статьи (не менять — не передавать)"
+// @Param title formData string false "Заголовок"
+// @Param description formData string false "Описание "
+// @Param text formData string false "Текст статьи"
 // @Param cover formData file false "Новая обложка (картинка)"
 // @Param video formData file false "Новое видео"
 // @Success 200 {object} domain.Article
@@ -159,7 +159,7 @@ func (h *Handler) UpdateMyArticle(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, article)
 }
 
-// @Summary Удалить свою статью (из профиля)
+// @Summary Удалить свою статью
 // @Description Удаляет статью. Доступно только автору статьи.
 // @Tags User
 // @Produce json
