@@ -27,7 +27,6 @@ func NewAdminService(
 	}
 }
 
-// AdminUpdateArticle — редактирует любую статью без проверки владельца
 func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error) {
 	adminLogin = strings.TrimSpace(adminLogin)
 	if adminLogin == "" || id <= 0 {
@@ -77,7 +76,6 @@ func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string
 	return article, nil
 }
 
-// AdminDeleteArticle — удаляет любую статью без проверки владельца (soft delete)
 func (s *adminService) AdminDeleteArticle(ctx context.Context, adminLogin string, id int64) error {
 	if strings.TrimSpace(adminLogin) == "" || id <= 0 {
 		return errs.ErrInvalidID
@@ -88,7 +86,7 @@ func (s *adminService) AdminDeleteArticle(ctx context.Context, adminLogin string
 	return s.articleRepo.Delete(ctx, id)
 }
 
-// AdminDeleteComment — удаляет любой комментарий без проверки владельца (soft delete)
+
 func (s *adminService) AdminDeleteComment(ctx context.Context, adminLogin string, id int64) error {
 	if strings.TrimSpace(adminLogin) == "" || id <= 0 {
 		return errs.ErrInvalidID

@@ -27,7 +27,6 @@ func InitConnection(ctx context.Context) (*gorm.DB, error) {
 	var db *gorm.DB
 	var err error
 
-	// Retry connection for up to 30 seconds (useful for docker-compose startup)
 	for i := 0; i < 15; i++ {
 		db, err = gorm.Open(postgres.Open(connStr), &gorm.Config{
 			Logger: logger.Default.LogMode(logger.Info),
@@ -53,7 +52,6 @@ func InitConnection(ctx context.Context) (*gorm.DB, error) {
 
 	appLogger.GetLogger().Info().Msg("gorm connection established, running AutoMigrate...")
 	
-	// AutoMigrate tables using GORM models
 	err = db.AutoMigrate(
 		&domain.Article{},
 		&domain.User{},

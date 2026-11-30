@@ -1,7 +1,12 @@
 .git
-.env.local
+.env
+.env.*
+!.env.example
 uploads/
 postgres_data/
+Postman.json
+.idea/
+.vscode/
 *.exe
 *.exe~
 *.dll

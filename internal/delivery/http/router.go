@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	_ "Post/docs"
+	"Post/internal/configs"
 	"github.com/gorilla/mux"
 	httpSwagger "github.com/swaggo/http-swagger"
 )
@@ -11,7 +12,11 @@ import (
 func (h *Handler) InitRoutes() error {
 	r := mux.NewRouter()
 	r.PathPrefix("/swagger/").Handler(httpSwagger.WrapHandler)
-	r.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
+	uploadDir := configs.AppSettings.UploadParams.UploadDir
+	if uploadDir == "" {
+		uploadDir = "./uploads"
+	}
+	r.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir(uploadDir))))
 
 	r.HandleFunc("/ping", h.ping).Methods(http.MethodGet)
 
