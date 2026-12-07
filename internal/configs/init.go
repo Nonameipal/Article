@@ -3,6 +3,7 @@ package configs
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -37,9 +38,9 @@ func Load() error {
 			Database: envString("POSTGRES_DATABASE", "article"),
 		},
 		UploadParams: UploadParams{
-			MaxImageSizeMB: 120,
-			MaxVideoSizeMB: 700,
-			UploadTimeout:  300,
+			MaxImageSizeMB: int64(envInt("MAX_IMAGE_SIZE_MB", 30)),
+			MaxVideoSizeMB: int64(envInt("MAX_VIDEO_SIZE_MB", 250)),
+			UploadTimeout:  envInt("UPLOAD_TIMEOUT_SECONDS", 300),
 			UploadDir:      envString("UPLOAD_DIR", "uploads"),
 		},
 	}
@@ -50,6 +51,14 @@ func Load() error {
 func envString(key, fallback string) string {
 	value := strings.TrimSpace(os.Getenv(key))
 	if value == "" {
+		return fallback
+	}
+	return value
+}
+
+func envInt(key string, fallback int) int {
+	value, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key)))
+	if err != nil || value <= 0 {
 		return fallback
 	}
 	return value

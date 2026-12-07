@@ -1,22 +1,12 @@
 package dto
 
-type MediaRequest struct {
-	Type string `json:"type"`
-	URL  string `json:"url"`
-}
+import "Post/internal/domain"
 
-type CreateArticleRequest struct {
-	Title       string         `json:"title"`
-	Description string         `json:"description"`
-	CoverURL    string         `json:"cover_url"`
-	Text        string         `json:"text"`
-	Media       []MediaRequest `json:"media,omitempty"`
-}
-
-type UpdateArticleRequest struct {
-	Title       string         `json:"title"`
-	Description string         `json:"description"`
-	CoverURL    string         `json:"cover_url"`
-	Text        string         `json:"text"`
-	Media       []MediaRequest `json:"media,omitempty"`
+// ArticleListResponse — страница ленты или поиска.
+type ArticleListResponse struct {
+	Items      []domain.ArticlePreview `json:"items"`
+	Total      int64                   `json:"total"`
+	Page       int                     `json:"page"`
+	PageSize   int                     `json:"page_size"`
+	TotalPages int                     `json:"total_pages"`
 }

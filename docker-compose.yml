@@ -15,6 +15,9 @@ services:
       - SERVER_PORT=${SERVER_PORT:-8080}
       - GIN_MODE=release
       - UPLOAD_DIR=${UPLOAD_DIR:-uploads}
+      - MAX_IMAGE_SIZE_MB=${MAX_IMAGE_SIZE_MB:-30}
+      - MAX_VIDEO_SIZE_MB=${MAX_VIDEO_SIZE_MB:-250}
+      - UPLOAD_TIMEOUT_SECONDS=${UPLOAD_TIMEOUT_SECONDS:-300}
       - AUTH_JWKS_URL=${AUTH_JWKS_URL:-http://auth-service:8000/.well-known/jwks.json}
     depends_on:
       db:

@@ -37,10 +37,6 @@ func (r *mediaRepository) GetByArticleID(ctx context.Context, articleID int64) (
 	return result, nil
 }
 
-func (r *mediaRepository) DeleteByArticleID(ctx context.Context, articleID int64) error {
-	return r.db.WithContext(ctx).Model(&domain.Media{}).Where("article_id = ? AND deleted_at IS NULL", articleID).Update("deleted_at", gorm.Expr("NOW()")).Error
-}
-
 func (r *mediaRepository) DeleteByTypeAndArticleID(ctx context.Context, articleID int64, mediaType string) error {
 	return r.db.WithContext(ctx).Model(&domain.Media{}).Where("article_id = ? AND type = ? AND deleted_at IS NULL", articleID, mediaType).Update("deleted_at", gorm.Expr("NOW()")).Error
 }

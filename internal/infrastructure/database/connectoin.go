@@ -62,6 +62,13 @@ func InitConnection(ctx context.Context) (*gorm.DB, error) {
 		return nil, err
 	}
 
+	// Комментарии, удалённые до появления status, помечаются deleted.
+	if err := db.Model(&domain.Comment{}).
+		Where("deleted_at IS NOT NULL AND status <> ?", domain.CommentStatusDeleted).
+		Update("status", domain.CommentStatusDeleted).Error; err != nil {
+		return nil, err
+	}
+
 	appLogger.GetLogger().Info().Msg("AutoMigrate completed successfully")
 
 	return db, nil

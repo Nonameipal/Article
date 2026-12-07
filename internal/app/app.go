@@ -51,10 +51,9 @@ func Run() error {
 
 	articleService := service.NewArticleService(articleRepo, mediaRepo)
 	commentService := service.NewCommentService(commentRepo, articleRepo)
-	adminService := service.NewAdminService(articleRepo, commentRepo, mediaRepo)
 	uploadService := service.NewUploadService(localStorage)
 
-	handler := deliveryhttp.NewHandler(authMiddleware, articleService, commentService, adminService, uploadService)
+	handler := deliveryhttp.NewHandler(authMiddleware, articleService, commentService, uploadService)
 	if err := handler.InitRoutes(); err != nil {
 		return err
 	}

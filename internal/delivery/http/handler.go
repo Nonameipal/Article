@@ -16,7 +16,6 @@ type Handler struct {
 	authMiddleware *auth.Middleware
 	articleService ports.ArticleService
 	commentService ports.CommentService
-	adminService   ports.AdminService
 	uploadService  ports.UploadService
 }
 
@@ -24,14 +23,12 @@ func NewHandler(
 	authMiddleware *auth.Middleware,
 	articleService ports.ArticleService,
 	commentService ports.CommentService,
-	adminService ports.AdminService,
 	uploadService ports.UploadService,
 ) *Handler {
 	return &Handler{
 		authMiddleware: authMiddleware,
 		articleService: articleService,
 		commentService: commentService,
-		adminService:   adminService,
 		uploadService:  uploadService,
 	}
 }
@@ -56,6 +53,9 @@ func (h *Handler) handleError(w http.ResponseWriter, err error) {
 		message = err.Error()
 	case errors.Is(err, errs.ErrArticleNotFound), errors.Is(err, errs.ErrCommentNotFound), errors.Is(err, errs.ErrParentCommentNotFound):
 		status = http.StatusNotFound
+		message = err.Error()
+	case errors.Is(err, errs.ErrFileTooLarge):
+		status = http.StatusRequestEntityTooLarge
 		message = err.Error()
 	default:
 		logger.GetLogger().Error().Err(err).Msg("request failed")

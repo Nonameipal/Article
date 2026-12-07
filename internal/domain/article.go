@@ -54,17 +54,51 @@ func (Media) TableName() string {
 	return "article_media"
 }
 
+// ArticleInput — новая статья. Cover и Video — уже загруженные файлы.
+type ArticleInput struct {
+	Title       string
+	Description string
+	Text        string
+	Cover       *Media
+	Video       *Media
+}
+
+// ArticleChanges — частичная правка статьи: nil = поле не меняется.
+// Description можно очистить пустой строкой, Title и Text — нет.
+type ArticleChanges struct {
+	Title       *string
+	Description *string
+	Text        *string
+	Cover       *Media
+	Video       *Media
+	RemoveCover bool
+	RemoveVideo bool
+}
+
+const (
+	MediaTypeImage = "image"
+	MediaTypeVideo = "video"
+)
+
+type CommentStatus string
+
+const (
+	CommentStatusActive  CommentStatus = "active"
+	CommentStatusDeleted CommentStatus = "deleted"
+)
+
 type Comment struct {
-	ID        int64      `gorm:"primaryKey;autoIncrement" json:"id"`
-	ArticleID int64      `gorm:"type:integer;not null" json:"article_id"`
-	CreatedBy Author     `gorm:"embedded;embeddedPrefix:created_by_" json:"created_by"`
-	UpdatedBy *Author    `gorm:"embedded;embeddedPrefix:updated_by_" json:"updated_by,omitempty"`
-	ParentID  *int64     `gorm:"type:integer" json:"parent_id" swaggertype:"integer" extensions:"x-nullable,true"`
-	Text      string     `gorm:"type:text;not null" json:"text"`
-	CreatedAt time.Time  `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
-	UpdatedAt *time.Time `gorm:"type:timestamptz" json:"updated_at,omitempty"`
-	DeletedAt *time.Time `gorm:"type:timestamptz" json:"-"`
-	Replies   []Comment  `gorm:"foreignKey:ParentID;references:ID" json:"replies,omitempty"`
+	ID        int64         `gorm:"primaryKey;autoIncrement" json:"id"`
+	ArticleID int64         `gorm:"type:integer;not null" json:"article_id"`
+	CreatedBy Author        `gorm:"embedded;embeddedPrefix:created_by_" json:"created_by"`
+	UpdatedBy *Author       `gorm:"embedded;embeddedPrefix:updated_by_" json:"updated_by,omitempty"`
+	ParentID  *int64        `gorm:"type:integer" json:"parent_id" swaggertype:"integer" extensions:"x-nullable,true"`
+	Text      string        `gorm:"type:text;not null" json:"text"`
+	Status    CommentStatus `gorm:"type:varchar(20);not null;default:'active';index" json:"status"`
+	CreatedAt time.Time     `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
+	UpdatedAt *time.Time    `gorm:"type:timestamptz" json:"updated_at,omitempty"`
+	DeletedAt *time.Time    `gorm:"type:timestamptz" json:"deleted_at,omitempty"`
+	Replies   []Comment     `gorm:"foreignKey:ParentID;references:ID" json:"replies,omitempty"`
 }
 
 // Колонки updated_by_* не NULL, поэтому у ни разу не изменённой записи GORM подставляет пустого автора.

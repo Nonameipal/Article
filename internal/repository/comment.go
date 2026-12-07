@@ -23,7 +23,7 @@ func (r *commentRepository) Create(ctx context.Context, comment *domain.Comment)
 
 func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comment, error) {
 	var comment domain.Comment
-	err := r.db.WithContext(ctx).Where("id = ? AND deleted_at IS NULL", id).First(&comment).Error
+	err := r.db.WithContext(ctx).Where("id = ? AND status = ?", id, domain.CommentStatusActive).First(&comment).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errs.ErrCommentNotFound
 	}
@@ -33,9 +33,10 @@ func (r *commentRepository) GetByID(ctx context.Context, id int64) (*domain.Comm
 	return &comment, nil
 }
 
+// GetByArticleID отдаёт и удалённые комментарии: они нужны, чтобы не потерять ответы на них.
 func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64) ([]domain.Comment, error) {
 	var comments []domain.Comment
-	err := r.db.WithContext(ctx).Where("article_id = ? AND deleted_at IS NULL", articleID).
+	err := r.db.WithContext(ctx).Where("article_id = ?", articleID).
 		Order("created_at ASC, id ASC").
 		Find(&comments).Error
 	if err != nil {
@@ -45,12 +46,12 @@ func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64)
 }
 
 func (r *commentRepository) Update(ctx context.Context, comment *domain.Comment) error {
-	result := r.db.WithContext(ctx).Model(&domain.Comment{}).Where("id = ? AND deleted_at IS NULL", comment.ID).Updates(map[string]interface{}{
-		"text":             comment.Text,
-		"updated_by_employee_id":    comment.UpdatedBy.EmployeeID,
-		"updated_by_login": comment.UpdatedBy.Login,
-		"updated_by_name":  comment.UpdatedBy.Name,
-		"updated_at":       gorm.Expr("NOW()"),
+	result := r.db.WithContext(ctx).Model(&domain.Comment{}).Where("id = ? AND status = ?", comment.ID, domain.CommentStatusActive).Updates(map[string]interface{}{
+		"text":                   comment.Text,
+		"updated_by_employee_id": comment.UpdatedBy.EmployeeID,
+		"updated_by_login":       comment.UpdatedBy.Login,
+		"updated_by_name":        comment.UpdatedBy.Name,
+		"updated_at":             gorm.Expr("NOW()"),
 	})
 	if result.Error != nil {
 		return result.Error
@@ -62,7 +63,12 @@ func (r *commentRepository) Update(ctx context.Context, comment *domain.Comment)
 }
 
 func (r *commentRepository) Delete(ctx context.Context, id int64) error {
-	result := r.db.WithContext(ctx).Model(&domain.Comment{}).Where("id = ? AND deleted_at IS NULL", id).Update("deleted_at", gorm.Expr("NOW()"))
+	result := r.db.WithContext(ctx).Model(&domain.Comment{}).
+		Where("id = ? AND status = ?", id, domain.CommentStatusActive).
+		Updates(map[string]interface{}{
+			"status":     domain.CommentStatusDeleted,
+			"deleted_at": gorm.Expr("NOW()"),
+		})
 	if result.Error != nil {
 		return result.Error
 	}

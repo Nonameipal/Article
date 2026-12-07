@@ -1,7 +1,6 @@
 package http
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -10,6 +9,11 @@ import (
 	"Post/internal/domain"
 	"Post/internal/errs"
 	"github.com/gorilla/mux"
+)
+
+const (
+	defaultPageSize = 20
+	maxPageSize     = 100
 )
 
 // @Summary Проверка доступности сервера
@@ -23,19 +27,20 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Создать статью
-// @Description Создаёт новую статью от лица пользователя вместе с файлами
+// @Description Создаёт статью от лица пользователя вместе с файлами. Обложка до MAX_IMAGE_SIZE_MB (30 МБ), видео до MAX_VIDEO_SIZE_MB (250 МБ).
 // @Tags Articles
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param title formData string true "Заголовок"
-// @Param description formData string true "Описание"
+// @Param description formData string false "Описание"
 // @Param text formData string true "Текст статьи"
 // @Param cover formData file false "Обложка (картинка, макс 1)"
 // @Param video formData file false "Видео (макс 1)"
 // @Success 201 {object} domain.Article
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 401 {object} dto.ErrorResponse
+// @Failure 413 {object} dto.ErrorResponse "Файл больше лимита"
 // @Router /api/articles [post]
 func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	author, ok := currentAuthor(r.Context())
@@ -43,97 +48,25 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
-
-	if err := r.ParseMultipartForm(1 << 30); err != nil {
-		h.handleError(w, errs.ErrInvalidRequestBody)
+	form, cleanup, err := parseArticleForm(w, r)
+	defer cleanup()
+	if err != nil {
+		h.handleError(w, err)
 		return
 	}
-	defer r.MultipartForm.RemoveAll()
-
-	title := r.FormValue("title")
-	description := r.FormValue("description")
-	text := r.FormValue("text")
-
-	coverHeaders := r.MultipartForm.File["cover"]
-	videoHeaders := r.MultipartForm.File["video"]
-
-	if len(coverHeaders) > 1 {
-		h.handleError(w, fmt.Errorf("%w: не больше 1 обложки", errs.ErrInvalidFieldValue))
-		return
-	}
-	if len(videoHeaders) > 1 {
-		h.handleError(w, fmt.Errorf("%w: не больше 1 видео", errs.ErrInvalidFieldValue))
+	cover, video, err := h.upload(r.Context(), form)
+	if err != nil {
+		h.handleError(w, err)
 		return
 	}
 
-	var uploadFiles []domain.UploadFile
-	var toClose []func() error
-
-	defer func() {
-		for _, closeFunc := range toClose {
-			_ = closeFunc()
-		}
-	}()
-
-	if len(coverHeaders) == 1 {
-		contentType := coverHeaders[0].Header.Get("Content-Type")
-		if !strings.HasPrefix(contentType, "image/") {
-			h.handleError(w, fmt.Errorf("%w: файл обложки должен быть картинкой", errs.ErrInvalidFieldValue))
-			return
-		}
-		f, err := coverHeaders[0].Open()
-		if err != nil {
-			h.handleError(w, errs.ErrInvalidRequestBody)
-			return
-		}
-		toClose = append(toClose, f.Close)
-		uploadFiles = append(uploadFiles, domain.UploadFile{
-			Reader:      f,
-			Filename:    coverHeaders[0].Filename,
-			Size:        coverHeaders[0].Size,
-			ContentType: contentType,
-		})
-	}
-
-	if len(videoHeaders) == 1 {
-		contentType := videoHeaders[0].Header.Get("Content-Type")
-		if !strings.HasPrefix(contentType, "video/") {
-			h.handleError(w, fmt.Errorf("%w: файл видео должен быть видео-формата", errs.ErrInvalidFieldValue))
-			return
-		}
-		f, err := videoHeaders[0].Open()
-		if err != nil {
-			h.handleError(w, errs.ErrInvalidRequestBody)
-			return
-		}
-		toClose = append(toClose, f.Close)
-		uploadFiles = append(uploadFiles, domain.UploadFile{
-			Reader:      f,
-			Filename:    videoHeaders[0].Filename,
-			Size:        videoHeaders[0].Size,
-			ContentType: contentType,
-		})
-	}
-
-	var coverURL string
-	var media []domain.Media
-
-	if len(uploadFiles) > 0 {
-		uploaded, err := h.uploadService.UploadFiles(r.Context(), uploadFiles)
-		if err != nil {
-			h.handleError(w, err)
-			return
-		}
-
-		if len(coverHeaders) == 1 {
-			coverURL = uploaded[0].URL
-			media = append(media, uploaded...)
-		} else {
-			media = append(media, uploaded...)
-		}
-	}
-
-	article, err := h.articleService.CreateArticle(r.Context(), author, title, description, coverURL, text, media)
+	article, err := h.articleService.CreateArticle(r.Context(), author, domain.ArticleInput{
+		Title:       valueOf(form.title),
+		Description: valueOf(form.description),
+		Text:        valueOf(form.text),
+		Cover:       cover,
+		Video:       video,
+	})
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -141,37 +74,58 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, article)
 }
 
-// @Summary Получить все статьи, или поиск по названию
-// @Description Возвращает список всех опубликованных статей. Если передан параметр query ищет по заголовку.
+// @Summary Лента статей
+// @Description Опубликованные статьи, новые сверху, постранично. Поиск — GET /api/articles/search.
 // @Tags Articles
 // @Produce json
-// @Param query query string false "Поисковый запрос "
-// @Param limit query int false "Лимит (по умолчанию 20)"
-// @Param offset query int false "Смещение (по умолчанию 0)"
-// @Success 200 {array} domain.ArticlePreview
+// @Param page query int false "Номер страницы, с 1 (по умолчанию 1)"
+// @Param page_size query int false "Статей на странице, 1–100 (по умолчанию 20)"
+// @Success 200 {object} dto.ArticleListResponse
 // @Failure 400 {object} dto.ErrorResponse
 // @Security BearerAuth
 // @Router /api/articles [get]
 func (h *Handler) GetAllArticles(w http.ResponseWriter, r *http.Request) {
-	limit, offset, err := parsePagination(r)
-	if err != nil {
-		h.handleError(w, err)
-		return
-	}
+	h.writeArticleList(w, r, "")
+}
 
+// @Summary Поиск статей
+// @Description Ищет по заголовку и описанию, постранично.
+// @Tags Articles
+// @Produce json
+// @Param query query string true "Поисковый запрос"
+// @Param page query int false "Номер страницы, с 1 (по умолчанию 1)"
+// @Param page_size query int false "Статей на странице, 1–100 (по умолчанию 20)"
+// @Success 200 {object} dto.ArticleListResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Security BearerAuth
+// @Router /api/articles/search [get]
+func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get("query"))
-
-	var articles []domain.ArticlePreview
-	if query != "" {
-		articles, err = h.articleService.SearchArticles(r.Context(), query, limit, offset)
-	} else {
-		articles, err = h.articleService.GetAllArticles(r.Context(), limit, offset)
+	if query == "" {
+		h.handleError(w, errs.ErrInvalidFieldValue)
+		return
 	}
+	h.writeArticleList(w, r, query)
+}
+
+func (h *Handler) writeArticleList(w http.ResponseWriter, r *http.Request, query string) {
+	page, pageSize, err := parsePage(r)
 	if err != nil {
 		h.handleError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, articles)
+	articles, total, err := h.articleService.ListArticles(r.Context(), query, page, pageSize)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dto.ArticleListResponse{
+		Items:      articles,
+		Total:      total,
+		Page:       page,
+		PageSize:   pageSize,
+		TotalPages: int((total + int64(pageSize) - 1) / int64(pageSize)),
+	})
 }
 
 // @Summary Получить статью по ID
@@ -204,38 +158,74 @@ func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, article)
 }
 
-// @Summary Поиск статей
-// @Description Ищет статьи по заголовку и описанию
-// @Tags Articles
-// @Produce json
-// @Param query query string true "Поисковый запрос"
-// @Param limit query int false "Лимит (по умолчанию 20)"
-// @Param offset query int false "Смещение (по умолчанию 0)"
-// @Success 200 {array} domain.ArticlePreview
-// @Failure 400 {object} dto.ErrorResponse
-// @Security BearerAuth
-// @Router /api/articles/search [get]
-func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
-	query := strings.TrimSpace(r.URL.Query().Get("query"))
-	limit, offset, err := parsePagination(r)
+// updateArticle — общая частичная правка для автора (PUT /api/me/articles/{id}) и админа (PUT /api/admin/articles/{id}).
+func (h *Handler) updateArticle(w http.ResponseWriter, r *http.Request, asAdmin bool) {
+	editor, ok := currentAuthor(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
+	}
+	id, err := parseID(r)
 	if err != nil {
 		h.handleError(w, err)
 		return
 	}
-	articles, err := h.articleService.SearchArticles(r.Context(), query, limit, offset)
+	if err := h.articleService.CheckEditable(r.Context(), editor, id, asAdmin); err != nil {
+		h.handleError(w, err)
+		return
+	}
+	form, cleanup, err := parseArticleForm(w, r)
+	defer cleanup()
 	if err != nil {
 		h.handleError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, articles)
+	cover, video, err := h.upload(r.Context(), form)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+
+	article, err := h.articleService.UpdateArticle(r.Context(), editor, id, domain.ArticleChanges{
+		Title:       form.title,
+		Description: form.description,
+		Text:        form.text,
+		Cover:       cover,
+		Video:       video,
+		RemoveCover: form.removeCover,
+		RemoveVideo: form.removeVideo,
+	}, asAdmin)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, article)
 }
 
-func toDomainMedia(items []dto.MediaRequest) []domain.Media {
-	result := make([]domain.Media, len(items))
-	for i, item := range items {
-		result[i] = domain.Media{Type: item.Type, URL: item.URL, SortOrder: i + 1}
+// deleteArticle — общее удаление для автора и админа.
+func (h *Handler) deleteArticle(w http.ResponseWriter, r *http.Request, asAdmin bool) {
+	editor, ok := currentAuthor(r.Context())
+	if !ok {
+		h.handleError(w, errs.ErrUserNotAuthenticated)
+		return
 	}
-	return result
+	id, err := parseID(r)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+	if err := h.articleService.DeleteArticle(r.Context(), editor, id, asAdmin); err != nil {
+		h.handleError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"message": "статья удалена"})
+}
+
+func valueOf(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func parseID(r *http.Request) (int64, error) {
@@ -246,22 +236,21 @@ func parseID(r *http.Request) (int64, error) {
 	return id, nil
 }
 
-func parsePagination(r *http.Request) (int, int, error) {
-	limit := 20
-	offset := 0
-	if value := r.URL.Query().Get("limit"); value != "" {
+func parsePage(r *http.Request) (int, int, error) {
+	page, pageSize := 1, defaultPageSize
+	if value := r.URL.Query().Get("page"); value != "" {
 		parsed, err := strconv.Atoi(value)
-		if err != nil || parsed <= 0 || parsed > 100 {
+		if err != nil || parsed < 1 {
 			return 0, 0, errs.ErrInvalidFieldValue
 		}
-		limit = parsed
+		page = parsed
 	}
-	if value := r.URL.Query().Get("offset"); value != "" {
+	if value := r.URL.Query().Get("page_size"); value != "" {
 		parsed, err := strconv.Atoi(value)
-		if err != nil || parsed < 0 {
+		if err != nil || parsed < 1 || parsed > maxPageSize {
 			return 0, 0, errs.ErrInvalidFieldValue
 		}
-		offset = parsed
+		pageSize = parsed
 	}
-	return limit, offset, nil
+	return page, pageSize, nil
 }

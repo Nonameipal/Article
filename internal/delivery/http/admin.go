@@ -2,52 +2,33 @@ package http
 
 import (
 	"net/http"
-
-	"Post/internal/delivery/dto"
-	"Post/internal/errs"
 )
 
-// @Summary Админ: обновить любую статью
-// @Description Позволяет администратору обновить статью, игнорируя проверку владельца
+// @Summary Админ: изменить любую статью
+// @Description Частичная правка, как PUT /api/me/articles/{id}, но без проверки автора: передавайте только то, что меняете. Пустой description очищает его. remove_cover / remove_video убирают файл.
 // @Tags Admin
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param id path int true "ID статьи"
-// @Param input body dto.UpdateArticleRequest true "Данные статьи"
+// @Param title formData string false "Заголовок (не менять — не передавать)"
+// @Param description formData string false "Описание (не менять — не передавать, пустое — очистить)"
+// @Param text formData string false "Текст (не менять — не передавать)"
+// @Param cover formData file false "Новая обложка"
+// @Param video formData file false "Новое видео"
+// @Param remove_cover formData bool false "Убрать обложку"
+// @Param remove_video formData bool false "Убрать видео"
 // @Success 200 {object} domain.Article
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 401 {object} dto.ErrorResponse
 // @Failure 403 {object} dto.ErrorResponse
+// @Failure 413 {object} dto.ErrorResponse "Файл больше лимита"
 // @Router /api/admin/articles/{id} [put]
 func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
-	admin, ok := currentAuthor(r.Context())
-	if !ok {
-		h.handleError(w, errs.ErrUserNotAuthenticated)
-		return
-	}
-	id, err := parseID(r)
-	if err != nil {
-		h.handleError(w, err)
-		return
-	}
-	var request dto.UpdateArticleRequest
-	if err := decodeJSON(r, &request); err != nil {
-		h.handleError(w, err)
-		return
-	}
-
-	media := toDomainMedia(request.Media)
-	article, err := h.adminService.AdminUpdateArticle(r.Context(), admin, id, request.Title, request.Description, request.CoverURL, request.Text, media)
-	if err != nil {
-		h.handleError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, article)
+	h.updateArticle(w, r, true)
 }
 
 // @Summary Админ: удалить любую статью
-// @Description Позволяет администратору удалить любую статью
 // @Tags Admin
 // @Produce json
 // @Security BearerAuth
@@ -58,25 +39,11 @@ func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/admin/articles/{id} [delete]
 func (h *Handler) AdminDeleteArticle(w http.ResponseWriter, r *http.Request) {
-	admin, ok := currentAuthor(r.Context())
-	if !ok {
-		h.handleError(w, errs.ErrUserNotAuthenticated)
-		return
-	}
-	id, err := parseID(r)
-	if err != nil {
-		h.handleError(w, err)
-		return
-	}
-	if err := h.adminService.AdminDeleteArticle(r.Context(), admin, id); err != nil {
-		h.handleError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]string{"message": "статья удалена"})
+	h.deleteArticle(w, r, true)
 }
 
 // @Summary Админ: удалить любой комментарий
-// @Description Позволяет администратору удалить любой комментарий
+// @Description Комментарий получает статус deleted. Если на него есть ответы, в дереве остаётся заглушка с пустым текстом.
 // @Tags Admin
 // @Produce json
 // @Security BearerAuth
@@ -87,19 +54,5 @@ func (h *Handler) AdminDeleteArticle(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/admin/comments/{id} [delete]
 func (h *Handler) AdminDeleteComment(w http.ResponseWriter, r *http.Request) {
-	admin, ok := currentAuthor(r.Context())
-	if !ok {
-		h.handleError(w, errs.ErrUserNotAuthenticated)
-		return
-	}
-	id, err := parseID(r)
-	if err != nil {
-		h.handleError(w, err)
-		return
-	}
-	if err := h.adminService.AdminDeleteComment(r.Context(), admin, id); err != nil {
-		h.handleError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]string{"message": "комментарий удалён"})
+	h.deleteComment(w, r, true)
 }

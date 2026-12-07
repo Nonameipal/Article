@@ -45,7 +45,7 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Получить комментарии статьи
-// @Description Возвращает дерево комментариев для указанной статьи
+// @Description Дерево комментариев статьи. status: active или deleted; deleted приходит только как заглушка (пустой text), если на него есть ответы.
 // @Tags Comments
 // @Produce json
 // @Param id path int true "ID статьи"
@@ -105,17 +105,23 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Удалить комментарий
-// @Description Удаляет комментарий (только для автора)
+// @Description Только для автора. Комментарий получает статус deleted. Если на него есть ответы, в дереве остаётся заглушка с пустым текстом.
 // @Tags Comments
+// @Produce json
 // @Security BearerAuth
 // @Param id path int true "ID комментария"
-// @Success 204
+// @Success 200 {object} map[string]string
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 401 {object} dto.ErrorResponse
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/comments/{id} [delete]
 func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
-	author, ok := currentAuthor(r.Context())
+	h.deleteComment(w, r, false)
+}
+
+// deleteComment — общее удаление для автора и админа.
+func (h *Handler) deleteComment(w http.ResponseWriter, r *http.Request, asAdmin bool) {
+	editor, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -125,11 +131,11 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.commentService.DeleteComment(r.Context(), author, id); err != nil {
+	if err := h.commentService.DeleteComment(r.Context(), editor, id, asAdmin); err != nil {
 		h.handleError(w, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, map[string]string{"message": "комментарий удалён"})
 }
 
 func parseArticleID(r *http.Request) (int64, error) {

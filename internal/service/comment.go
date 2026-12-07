@@ -43,6 +43,7 @@ func (s *commentService) CreateComment(ctx context.Context, author domain.Author
 		CreatedBy: author,
 		ParentID:  parentID,
 		Text:      strings.TrimSpace(text),
+		Status:    domain.CommentStatusActive,
 	}
 	if err := s.repo.Create(ctx, comment); err != nil {
 		return nil, err
@@ -87,20 +88,23 @@ func (s *commentService) UpdateComment(ctx context.Context, author domain.Author
 	return comment, nil
 }
 
-func (s *commentService) DeleteComment(ctx context.Context, author domain.Author, id int64) error {
-	if author.EmployeeID <= 0 || id <= 0 {
+// DeleteComment — удаление автором или (asAdmin) администратором. Запись остаётся со статусом deleted.
+func (s *commentService) DeleteComment(ctx context.Context, editor domain.Author, id int64, asAdmin bool) error {
+	if editor.EmployeeID <= 0 || id <= 0 {
 		return errs.ErrInvalidID
 	}
 	comment, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return err
 	}
-	if comment.CreatedBy.EmployeeID != author.EmployeeID {
+	if !asAdmin && comment.CreatedBy.EmployeeID != editor.EmployeeID {
 		return errs.ErrAccessDenied
 	}
 	return s.repo.Delete(ctx, id)
 }
 
+// buildCommentTree собирает дерево. Удалённый комментарий без видимых ответов не показывается,
+// с ответами — остаётся заглушкой (status deleted, текст пустой), чтобы ответы не пропали.
 func buildCommentTree(comments []domain.Comment) []domain.Comment {
 	children := make(map[int64][]domain.Comment)
 	roots := make([]domain.Comment, 0)
@@ -113,10 +117,19 @@ func buildCommentTree(comments []domain.Comment) []domain.Comment {
 	}
 	var attach func([]domain.Comment) []domain.Comment
 	attach = func(items []domain.Comment) []domain.Comment {
-		for i := range items {
-			items[i].Replies = attach(children[items[i].ID])
+		visible := make([]domain.Comment, 0, len(items))
+		for _, item := range items {
+			item.Replies = attach(children[item.ID])
+			if item.Status == domain.CommentStatusDeleted {
+				if len(item.Replies) == 0 {
+					continue
+				}
+				item.Text = ""
+				item.UpdatedBy = nil
+			}
+			visible = append(visible, item)
 		}
-		return items
+		return visible
 	}
 	return attach(roots)
 }

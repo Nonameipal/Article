@@ -33,17 +33,32 @@ func (r *articleRepository) GetByID(ctx context.Context, id int64) (*domain.Arti
 	return &article, nil
 }
 
-func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]domain.ArticlePreview, error) {
-	var articles []domain.ArticlePreview
-	err := r.db.WithContext(ctx).Table("articles").
-		Where("status <> ?", domain.ArticleStatusDeleted).
-		Order("created_at DESC").
+// List — лента опубликованных статей, новые сверху. query (если не пустой) ищет по заголовку и описанию.
+// total — сколько всего статей подходит под фильтр, для подсчёта страниц.
+func (r *articleRepository) List(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, int64, error) {
+	filter := func(db *gorm.DB) *gorm.DB {
+		db = db.Table("articles").Where("status <> ?", domain.ArticleStatusDeleted)
+		if query != "" {
+			pattern := "%" + query + "%"
+			db = db.Where("title ILIKE ? OR description ILIKE ?", pattern, pattern)
+		}
+		return db
+	}
+
+	var total int64
+	if err := r.db.WithContext(ctx).Scopes(filter).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	articles := make([]domain.ArticlePreview, 0, limit)
+	err := r.db.WithContext(ctx).Scopes(filter).
+		Order("created_at DESC, id DESC").
 		Limit(limit).Offset(offset).
 		Find(&articles).Error
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return articles, nil
+	return articles, total, nil
 }
 
 func (r *articleRepository) GetByAuthor(ctx context.Context, employeeID int64) ([]domain.ArticlePreview, error) {
@@ -58,30 +73,17 @@ func (r *articleRepository) GetByAuthor(ctx context.Context, employeeID int64) (
 	return articles, nil
 }
 
-func (r *articleRepository) Search(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, error) {
-	var articles []domain.ArticlePreview
-	err := r.db.WithContext(ctx).Table("articles").
-		Where("(title ILIKE ? OR description ILIKE ?) AND status <> ?", "%"+query+"%", "%"+query+"%", domain.ArticleStatusDeleted).
-		Order("created_at DESC").
-		Limit(limit).Offset(offset).
-		Find(&articles).Error
-	if err != nil {
-		return nil, err
-	}
-	return articles, nil
-}
-
 func (r *articleRepository) Update(ctx context.Context, article *domain.Article) error {
 	result := r.db.WithContext(ctx).Model(&domain.Article{}).Where("id = ?", article.ID).Updates(map[string]interface{}{
-		"updated_by_employee_id":    article.UpdatedBy.EmployeeID,
-		"updated_by_login": article.UpdatedBy.Login,
-		"updated_by_name":  article.UpdatedBy.Name,
-		"title":            article.Title,
-		"description":      article.Description,
-		"cover_url":        article.CoverURL,
-		"text":             article.Text,
-		"status":           article.Status,
-		"updated_at":       gorm.Expr("NOW()"),
+		"updated_by_employee_id": article.UpdatedBy.EmployeeID,
+		"updated_by_login":       article.UpdatedBy.Login,
+		"updated_by_name":        article.UpdatedBy.Name,
+		"title":                  article.Title,
+		"description":            article.Description,
+		"cover_url":              article.CoverURL,
+		"text":                   article.Text,
+		"status":                 article.Status,
+		"updated_at":             gorm.Expr("NOW()"),
 	})
 	if result.Error != nil {
 		return result.Error
