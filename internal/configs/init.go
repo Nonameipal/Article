@@ -27,7 +27,7 @@ func Load() error {
 			ServerURL:  envString("SERVER_URL", "localhost"),
 			ServerName: envString("SERVER_NAME", "GlobalServer"),
 			PortRun:    envString("SERVER_PORT", "8080"),
-			GinMode:    envString("GIN_MODE", "debug"),
+			GinMode:    envString("GIN_MODE", "release"),
 		},
 		PostgresParams: PostgresParams{
 			Host:     envString("POSTGRES_HOST", "localhost"),

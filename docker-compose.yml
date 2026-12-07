@@ -13,7 +13,7 @@ services:
       - SERVER_URL=${SERVER_URL:-localhost}
       - SERVER_NAME=${SERVER_NAME:-GlobalServer}
       - SERVER_PORT=${SERVER_PORT:-8080}
-      - GIN_MODE=${GIN_MODE:-release}
+      - GIN_MODE=release
       - UPLOAD_DIR=${UPLOAD_DIR:-uploads}
       - AUTH_JWKS_URL=${AUTH_JWKS_URL:-http://auth-service:8000/.well-known/jwks.json}
     depends_on:

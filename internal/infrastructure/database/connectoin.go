@@ -29,7 +29,7 @@ func InitConnection(ctx context.Context) (*gorm.DB, error) {
 
 	for i := 0; i < 15; i++ {
 		db, err = gorm.Open(postgres.Open(connStr), &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Info),
+			Logger: logger.Default.LogMode(logger.Warn),
 		})
 		if err == nil {
 			sqlDB, errDB := db.DB()
