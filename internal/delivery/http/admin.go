@@ -12,7 +12,7 @@ import (
 // @Tags Admin
 // @Accept json
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID статьи"
 // @Param input body dto.UpdateArticleRequest true "Данные статьи"
 // @Success 200 {object} domain.Article
@@ -21,7 +21,7 @@ import (
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/admin/articles/{id} [put]
 func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
-	adminLogin, ok := currentUserLogin(r.Context())
+	admin, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -38,7 +38,7 @@ func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	media := toDomainMedia(request.Media)
-	article, err := h.adminService.AdminUpdateArticle(r.Context(), adminLogin, id, request.Title, request.Description, request.CoverURL, request.Text, media)
+	article, err := h.adminService.AdminUpdateArticle(r.Context(), admin, id, request.Title, request.Description, request.CoverURL, request.Text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -50,7 +50,7 @@ func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
 // @Description Позволяет администратору удалить любую статью
 // @Tags Admin
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID статьи"
 // @Success 200 {object} map[string]string
 // @Failure 400 {object} dto.ErrorResponse
@@ -58,7 +58,7 @@ func (h *Handler) AdminUpdateArticle(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/admin/articles/{id} [delete]
 func (h *Handler) AdminDeleteArticle(w http.ResponseWriter, r *http.Request) {
-	adminLogin, ok := currentUserLogin(r.Context())
+	admin, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -68,7 +68,7 @@ func (h *Handler) AdminDeleteArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.adminService.AdminDeleteArticle(r.Context(), adminLogin, id); err != nil {
+	if err := h.adminService.AdminDeleteArticle(r.Context(), admin, id); err != nil {
 		h.handleError(w, err)
 		return
 	}
@@ -79,7 +79,7 @@ func (h *Handler) AdminDeleteArticle(w http.ResponseWriter, r *http.Request) {
 // @Description Позволяет администратору удалить любой комментарий
 // @Tags Admin
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID комментария"
 // @Success 200 {object} map[string]string
 // @Failure 400 {object} dto.ErrorResponse
@@ -87,7 +87,7 @@ func (h *Handler) AdminDeleteArticle(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/admin/comments/{id} [delete]
 func (h *Handler) AdminDeleteComment(w http.ResponseWriter, r *http.Request) {
-	adminLogin, ok := currentUserLogin(r.Context())
+	admin, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -97,7 +97,7 @@ func (h *Handler) AdminDeleteComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.adminService.AdminDeleteComment(r.Context(), adminLogin, id); err != nil {
+	if err := h.adminService.AdminDeleteComment(r.Context(), admin, id); err != nil {
 		h.handleError(w, err)
 		return
 	}

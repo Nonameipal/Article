@@ -13,7 +13,7 @@ import (
 // @Tags Comments
 // @Accept json
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID статьи"
 // @Param input body dto.CreateCommentRequest true "Данные комментария"
 // @Success 201 {object} domain.Comment
@@ -21,7 +21,7 @@ import (
 // @Failure 401 {object} dto.ErrorResponse
 // @Router /api/articles/{id}/comments [post]
 func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -36,7 +36,7 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrInvalidRequestBody)
 		return
 	}
-	comment, err := h.commentService.CreateComment(r.Context(), userLogin, articleID, request.ParentID, request.Text)
+	comment, err := h.commentService.CreateComment(r.Context(), author, articleID, request.ParentID, request.Text)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -51,6 +51,7 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 // @Param id path int true "ID статьи"
 // @Success 200 {array} domain.Comment
 // @Failure 400 {object} dto.ErrorResponse
+// @Security BearerAuth
 // @Router /api/articles/{id}/comments [get]
 func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 	articleID, err := parseArticleID(r)
@@ -71,7 +72,7 @@ func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 // @Tags Comments
 // @Accept json
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID комментария"
 // @Param input body dto.UpdateCommentRequest true "Новый текст"
 // @Success 200 {object} domain.Comment
@@ -80,7 +81,7 @@ func (h *Handler) GetArticleComments(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/comments/{id} [put]
 func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -95,7 +96,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, errs.ErrInvalidRequestBody)
 		return
 	}
-	comment, err := h.commentService.UpdateComment(r.Context(), userLogin, id, request.Text)
+	comment, err := h.commentService.UpdateComment(r.Context(), author, id, request.Text)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -106,7 +107,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 // @Summary Удалить комментарий
 // @Description Удаляет комментарий (только для автора)
 // @Tags Comments
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID комментария"
 // @Success 204
 // @Failure 400 {object} dto.ErrorResponse
@@ -114,7 +115,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/comments/{id} [delete]
 func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -124,7 +125,7 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.commentService.DeleteComment(r.Context(), userLogin, id); err != nil {
+	if err := h.commentService.DeleteComment(r.Context(), author, id); err != nil {
 		h.handleError(w, err)
 		return
 	}

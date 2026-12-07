@@ -12,6 +12,7 @@ import (
 	"Post/internal/logger"
 	"Post/internal/repository"
 	"Post/internal/service"
+	auth "github.com/Nonameipal/AO"
 )
 
 // @title Articles Service API
@@ -20,9 +21,10 @@ import (
 // @host
 // @BasePath /
 
-// @securityDefinitions.apikey LoginAuth
+// @securityDefinitions.apikey BearerAuth
 // @in header
-// @name Login
+// @name Authorization
+// @description Введите "Bearer <accessToken>" (токен из auth-service /auth/login)
 
 func Run() error {
 	log := logger.GetLogger()
@@ -31,6 +33,11 @@ func Run() error {
 	}
 
 	ctx := context.Background()
+	authMiddleware, err := auth.NewFromEnv(ctx)
+	if err != nil {
+		return err
+	}
+
 	db, err := database.InitConnection(ctx)
 	if err != nil {
 		return err
@@ -50,7 +57,7 @@ func Run() error {
 	userService := service.NewUserService(userRepo)
 	uploadService := service.NewUploadService(localStorage)
 
-	handler := deliveryhttp.NewHandler(articleService, commentService, adminService, userService, uploadService)
+	handler := deliveryhttp.NewHandler(authMiddleware, articleService, commentService, adminService, userService, uploadService)
 	if err := handler.InitRoutes(); err != nil {
 		return err
 	}

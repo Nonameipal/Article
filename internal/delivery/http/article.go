@@ -27,7 +27,7 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 // @Tags Articles
 // @Accept multipart/form-data
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param title formData string true "Заголовок"
 // @Param description formData string true "Описание"
 // @Param text formData string true "Текст статьи"
@@ -38,7 +38,7 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 // @Failure 401 {object} dto.ErrorResponse
 // @Router /api/articles [post]
 func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -133,7 +133,7 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	article, err := h.articleService.CreateArticle(r.Context(), userLogin, title, description, coverURL, text, media)
+	article, err := h.articleService.CreateArticle(r.Context(), author, title, description, coverURL, text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -150,6 +150,7 @@ func (h *Handler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 // @Param offset query int false "Смещение (по умолчанию 0)"
 // @Success 200 {array} domain.ArticlePreview
 // @Failure 400 {object} dto.ErrorResponse
+// @Security BearerAuth
 // @Router /api/articles [get]
 func (h *Handler) GetAllArticles(w http.ResponseWriter, r *http.Request) {
 	limit, offset, err := parsePagination(r)
@@ -181,6 +182,7 @@ func (h *Handler) GetAllArticles(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} domain.Article
 // @Failure 400 {object} dto.ErrorResponse
 // @Failure 404 {object} dto.ErrorResponse
+// @Security BearerAuth
 // @Router /api/articles/{id} [get]
 func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
@@ -211,6 +213,7 @@ func (h *Handler) GetArticleByID(w http.ResponseWriter, r *http.Request) {
 // @Param offset query int false "Смещение (по умолчанию 0)"
 // @Success 200 {array} domain.ArticlePreview
 // @Failure 400 {object} dto.ErrorResponse
+// @Security BearerAuth
 // @Router /api/articles/search [get]
 func (h *Handler) SearchArticles(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get("query"))

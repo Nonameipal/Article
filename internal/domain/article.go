@@ -2,6 +2,8 @@ package domain
 
 import (
 	"time"
+
+	"gorm.io/gorm"
 )
 
 type ArticleStatus string
@@ -14,8 +16,8 @@ const (
 
 type Article struct {
 	ID          int64         `gorm:"primaryKey;autoIncrement" json:"id"`
-	CreatedBy   string        `gorm:"type:varchar(255);not null" json:"created_by"`
-	UpdatedBy   *string       `gorm:"type:varchar(255)" json:"updated_by,omitempty"`
+	CreatedBy   Author        `gorm:"embedded;embeddedPrefix:created_by_" json:"created_by"`
+	UpdatedBy   *Author       `gorm:"embedded;embeddedPrefix:updated_by_" json:"updated_by,omitempty"`
 	Title       string        `gorm:"type:varchar(255);not null" json:"title"`
 	Description string        `gorm:"type:text;not null" json:"description"`
 	CoverURL    string        `gorm:"type:varchar(255);default:''" json:"cover_url"`
@@ -29,8 +31,8 @@ type Article struct {
 
 type ArticlePreview struct {
 	ID          int64         `json:"id"`
-	CreatedBy   string        `json:"created_by"`
-	UpdatedBy   *string       `json:"updated_by,omitempty"`
+	CreatedBy   Author        `gorm:"embedded;embeddedPrefix:created_by_" json:"created_by"`
+	UpdatedBy   *Author       `gorm:"embedded;embeddedPrefix:updated_by_" json:"updated_by,omitempty"`
 	Title       string        `json:"title"`
 	Description string        `json:"description"`
 	CoverURL    string        `json:"cover_url"`
@@ -55,12 +57,45 @@ func (Media) TableName() string {
 type Comment struct {
 	ID        int64      `gorm:"primaryKey;autoIncrement" json:"id"`
 	ArticleID int64      `gorm:"type:integer;not null" json:"article_id"`
-	CreatedBy string     `gorm:"type:varchar(255);not null" json:"created_by"`
-	UpdatedBy *string    `gorm:"type:varchar(255)" json:"updated_by,omitempty"`
+	CreatedBy Author     `gorm:"embedded;embeddedPrefix:created_by_" json:"created_by"`
+	UpdatedBy *Author    `gorm:"embedded;embeddedPrefix:updated_by_" json:"updated_by,omitempty"`
 	ParentID  *int64     `gorm:"type:integer" json:"parent_id" swaggertype:"integer" extensions:"x-nullable,true"`
 	Text      string     `gorm:"type:text;not null" json:"text"`
 	CreatedAt time.Time  `gorm:"type:timestamptz;not null;default:now()" json:"created_at"`
 	UpdatedAt *time.Time `gorm:"type:timestamptz" json:"updated_at,omitempty"`
 	DeletedAt *time.Time `gorm:"type:timestamptz" json:"-"`
 	Replies   []Comment  `gorm:"foreignKey:ParentID;references:ID" json:"replies,omitempty"`
+}
+
+// Колонки updated_by_* не NULL, поэтому у ни разу не изменённой записи GORM подставляет пустого автора.
+// Обнуляем его после чтения и создания, чтобы в JSON updated_by не появлялся.
+func emptyAuthorToNil(author **Author) {
+	if *author != nil && (*author).EmployeeID == 0 {
+		*author = nil
+	}
+}
+
+func (a *Article) AfterFind(_ *gorm.DB) error {
+	emptyAuthorToNil(&a.UpdatedBy)
+	return nil
+}
+
+func (a *Article) AfterCreate(_ *gorm.DB) error {
+	emptyAuthorToNil(&a.UpdatedBy)
+	return nil
+}
+
+func (a *ArticlePreview) AfterFind(_ *gorm.DB) error {
+	emptyAuthorToNil(&a.UpdatedBy)
+	return nil
+}
+
+func (c *Comment) AfterFind(_ *gorm.DB) error {
+	emptyAuthorToNil(&c.UpdatedBy)
+	return nil
+}
+
+func (c *Comment) AfterCreate(_ *gorm.DB) error {
+	emptyAuthorToNil(&c.UpdatedBy)
+	return nil
 }

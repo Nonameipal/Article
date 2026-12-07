@@ -27,9 +27,8 @@ func NewAdminService(
 	}
 }
 
-func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error) {
-	adminLogin = strings.TrimSpace(adminLogin)
-	if adminLogin == "" || id <= 0 {
+func (s *adminService) AdminUpdateArticle(ctx context.Context, admin domain.Author, id int64, title, description, coverURL, text string, media []domain.Media) (*domain.Article, error) {
+	if admin.EmployeeID <= 0 || id <= 0 {
 		return nil, errs.ErrInvalidID
 	}
 
@@ -42,7 +41,7 @@ func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string
 	description = strings.TrimSpace(description)
 	coverURL = strings.TrimSpace(coverURL)
 	text = strings.TrimSpace(text)
-	
+
 	if title == "" || text == "" {
 		return nil, errs.ErrInvalidFieldValue
 	}
@@ -51,7 +50,7 @@ func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string
 		return nil, err
 	}
 
-	article.UpdatedBy = &adminLogin
+	article.UpdatedBy = &admin
 	article.Title = title
 	article.Description = description
 	article.CoverURL = coverURL
@@ -76,8 +75,8 @@ func (s *adminService) AdminUpdateArticle(ctx context.Context, adminLogin string
 	return article, nil
 }
 
-func (s *adminService) AdminDeleteArticle(ctx context.Context, adminLogin string, id int64) error {
-	if strings.TrimSpace(adminLogin) == "" || id <= 0 {
+func (s *adminService) AdminDeleteArticle(ctx context.Context, admin domain.Author, id int64) error {
+	if admin.EmployeeID <= 0 || id <= 0 {
 		return errs.ErrInvalidID
 	}
 	if _, err := s.articleRepo.GetByID(ctx, id); err != nil {
@@ -86,9 +85,8 @@ func (s *adminService) AdminDeleteArticle(ctx context.Context, adminLogin string
 	return s.articleRepo.Delete(ctx, id)
 }
 
-
-func (s *adminService) AdminDeleteComment(ctx context.Context, adminLogin string, id int64) error {
-	if strings.TrimSpace(adminLogin) == "" || id <= 0 {
+func (s *adminService) AdminDeleteComment(ctx context.Context, admin domain.Author, id int64) error {
+	if admin.EmployeeID <= 0 || id <= 0 {
 		return errs.ErrInvalidID
 	}
 	if _, err := s.commentRepo.GetByID(ctx, id); err != nil {

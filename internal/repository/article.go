@@ -46,10 +46,10 @@ func (r *articleRepository) GetAll(ctx context.Context, limit, offset int) ([]do
 	return articles, nil
 }
 
-func (r *articleRepository) GetByAuthor(ctx context.Context, login string) ([]domain.ArticlePreview, error) {
+func (r *articleRepository) GetByAuthor(ctx context.Context, employeeID int64) ([]domain.ArticlePreview, error) {
 	var articles []domain.ArticlePreview
 	err := r.db.WithContext(ctx).Table("articles").
-		Where("created_by = ? AND status <> ?", login, domain.ArticleStatusDeleted).
+		Where("created_by_employee_id = ? AND status <> ?", employeeID, domain.ArticleStatusDeleted).
 		Order("created_at DESC").
 		Find(&articles).Error
 	if err != nil {
@@ -73,13 +73,15 @@ func (r *articleRepository) Search(ctx context.Context, query string, limit, off
 
 func (r *articleRepository) Update(ctx context.Context, article *domain.Article) error {
 	result := r.db.WithContext(ctx).Model(&domain.Article{}).Where("id = ?", article.ID).Updates(map[string]interface{}{
-		"updated_by":  article.UpdatedBy,
-		"title":       article.Title,
-		"description": article.Description,
-		"cover_url":   article.CoverURL,
-		"text":        article.Text,
-		"status":      article.Status,
-		"updated_at":  gorm.Expr("NOW()"),
+		"updated_by_employee_id":    article.UpdatedBy.EmployeeID,
+		"updated_by_login": article.UpdatedBy.Login,
+		"updated_by_name":  article.UpdatedBy.Name,
+		"title":            article.Title,
+		"description":      article.Description,
+		"cover_url":        article.CoverURL,
+		"text":             article.Text,
+		"status":           article.Status,
+		"updated_at":       gorm.Expr("NOW()"),
 	})
 	if result.Error != nil {
 		return result.Error

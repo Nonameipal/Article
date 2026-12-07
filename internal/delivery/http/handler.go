@@ -7,11 +7,13 @@ import (
 	"Post/internal/errs"
 	"Post/internal/logger"
 	"Post/internal/service/ports"
+	auth "github.com/Nonameipal/AO"
 	"github.com/gorilla/mux"
 )
 
 type Handler struct {
 	router         *mux.Router
+	authMiddleware *auth.Middleware
 	articleService ports.ArticleService
 	commentService ports.CommentService
 	adminService   ports.AdminService
@@ -20,6 +22,7 @@ type Handler struct {
 }
 
 func NewHandler(
+	authMiddleware *auth.Middleware,
 	articleService ports.ArticleService,
 	commentService ports.CommentService,
 	adminService ports.AdminService,
@@ -27,6 +30,7 @@ func NewHandler(
 	uploadService ports.UploadService,
 ) *Handler {
 	return &Handler{
+		authMiddleware: authMiddleware,
 		articleService: articleService,
 		commentService: commentService,
 		adminService:   adminService,

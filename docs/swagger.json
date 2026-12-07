@@ -12,7 +12,7 @@
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет администратору обновить статью, игнорируя проверку владельца",
@@ -74,7 +74,7 @@
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет администратору удалить любую статью",
@@ -129,7 +129,7 @@
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет администратору удалить любой комментарий",
@@ -182,6 +182,11 @@
         },
         "/api/articles": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Возвращает список всех опубликованных статей. Если передан параметр query ищет по заголовку.",
                 "produces": [
                     "application/json"
@@ -231,7 +236,7 @@
             "post": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Создаёт новую статью от лица пользователя вместе с файлами",
@@ -304,6 +309,11 @@
         },
         "/api/articles/search": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Ищет статьи по заголовку и описанию",
                 "produces": [
                     "application/json"
@@ -354,6 +364,11 @@
         },
         "/api/articles/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Возвращает полную статью со всеми медиа и деревом комментариев",
                 "produces": [
                     "application/json"
@@ -395,6 +410,11 @@
         },
         "/api/articles/{id}/comments": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Возвращает дерево комментариев для указанной статьи",
                 "produces": [
                     "application/json"
@@ -433,7 +453,7 @@
             "post": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Создаёт корневой комментарий к статье или ответ на другой комментарий (если передан parent_id)",
@@ -491,7 +511,7 @@
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Изменяет текст комментария (только для автора)",
@@ -553,7 +573,7 @@
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Удаляет комментарий (только для автора)",
@@ -599,10 +619,10 @@
             "get": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает логин текущего пользователя и все его статьи",
+                "description": "Возвращает текущего сотрудника (из токена) и все его статьи",
                 "produces": [
                     "application/json"
                 ],
@@ -630,7 +650,7 @@
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Обновляет статью пользователя через form-data. Передавайте только те поля, которые хотите изменить. Доступно только автору статьи.",
@@ -713,7 +733,7 @@
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Удаляет статью. Доступно только автору статьи.",
@@ -768,7 +788,7 @@
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет заменить обложку и/или видео своей статьи.",
@@ -872,7 +892,7 @@
                     "type": "string"
                 },
                 "created_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 },
                 "description": {
                     "type": "string"
@@ -899,7 +919,7 @@
                     "type": "string"
                 },
                 "updated_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -913,7 +933,7 @@
                     "type": "string"
                 },
                 "created_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 },
                 "description": {
                     "type": "string"
@@ -928,7 +948,7 @@
                     "type": "string"
                 },
                 "updated_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -945,6 +965,20 @@
                 "ArticleStatusDeleted"
             ]
         },
+        "domain.Author": {
+            "type": "object",
+            "properties": {
+                "employee_id": {
+                    "type": "integer"
+                },
+                "login": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Comment": {
             "type": "object",
             "properties": {
@@ -955,7 +989,7 @@
                     "type": "string"
                 },
                 "created_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 },
                 "id": {
                     "type": "integer"
@@ -977,7 +1011,7 @@
                     "type": "string"
                 },
                 "updated_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -1033,8 +1067,8 @@
                         "$ref": "#/definitions/domain.ArticlePreview"
                     }
                 },
-                "login": {
-                    "type": "string"
+                "employee": {
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -1082,9 +1116,10 @@
         }
     },
     "securityDefinitions": {
-        "LoginAuth": {
+        "BearerAuth": {
+            "description": "Введите \"Bearer \u003caccessToken\u003e\" (токен из auth-service /auth/login)",
             "type": "apiKey",
-            "name": "Login",
+            "name": "Authorization",
             "in": "header"
         }
     }

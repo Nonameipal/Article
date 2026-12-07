@@ -7,6 +7,6 @@ type ErrorResponse struct {
 }
 
 type MeResponse struct {
-	Login    string                  `json:"login"`
+	Employee domain.Author           `json:"employee"`
 	Articles []domain.ArticlePreview `json:"articles"`
 }

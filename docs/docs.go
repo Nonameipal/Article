@@ -19,7 +19,7 @@ const docTemplate = `{
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет администратору обновить статью, игнорируя проверку владельца",
@@ -81,7 +81,7 @@ const docTemplate = `{
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет администратору удалить любую статью",
@@ -136,7 +136,7 @@ const docTemplate = `{
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет администратору удалить любой комментарий",
@@ -189,6 +189,11 @@ const docTemplate = `{
         },
         "/api/articles": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Возвращает список всех опубликованных статей. Если передан параметр query ищет по заголовку.",
                 "produces": [
                     "application/json"
@@ -238,7 +243,7 @@ const docTemplate = `{
             "post": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Создаёт новую статью от лица пользователя вместе с файлами",
@@ -311,6 +316,11 @@ const docTemplate = `{
         },
         "/api/articles/search": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Ищет статьи по заголовку и описанию",
                 "produces": [
                     "application/json"
@@ -361,6 +371,11 @@ const docTemplate = `{
         },
         "/api/articles/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Возвращает полную статью со всеми медиа и деревом комментариев",
                 "produces": [
                     "application/json"
@@ -402,6 +417,11 @@ const docTemplate = `{
         },
         "/api/articles/{id}/comments": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Возвращает дерево комментариев для указанной статьи",
                 "produces": [
                     "application/json"
@@ -440,7 +460,7 @@ const docTemplate = `{
             "post": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Создаёт корневой комментарий к статье или ответ на другой комментарий (если передан parent_id)",
@@ -498,7 +518,7 @@ const docTemplate = `{
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Изменяет текст комментария (только для автора)",
@@ -560,7 +580,7 @@ const docTemplate = `{
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Удаляет комментарий (только для автора)",
@@ -606,10 +626,10 @@ const docTemplate = `{
             "get": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает логин текущего пользователя и все его статьи",
+                "description": "Возвращает текущего сотрудника (из токена) и все его статьи",
                 "produces": [
                     "application/json"
                 ],
@@ -637,7 +657,7 @@ const docTemplate = `{
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Обновляет статью пользователя через form-data. Передавайте только те поля, которые хотите изменить. Доступно только автору статьи.",
@@ -720,7 +740,7 @@ const docTemplate = `{
             "delete": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Удаляет статью. Доступно только автору статьи.",
@@ -775,7 +795,7 @@ const docTemplate = `{
             "put": {
                 "security": [
                     {
-                        "LoginAuth": []
+                        "BearerAuth": []
                     }
                 ],
                 "description": "Позволяет заменить обложку и/или видео своей статьи.",
@@ -879,7 +899,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 },
                 "description": {
                     "type": "string"
@@ -906,7 +926,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -920,7 +940,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 },
                 "description": {
                     "type": "string"
@@ -935,7 +955,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -952,6 +972,20 @@ const docTemplate = `{
                 "ArticleStatusDeleted"
             ]
         },
+        "domain.Author": {
+            "type": "object",
+            "properties": {
+                "employee_id": {
+                    "type": "integer"
+                },
+                "login": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Comment": {
             "type": "object",
             "properties": {
@@ -962,7 +996,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 },
                 "id": {
                     "type": "integer"
@@ -984,7 +1018,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_by": {
-                    "type": "string"
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -1040,8 +1074,8 @@ const docTemplate = `{
                         "$ref": "#/definitions/domain.ArticlePreview"
                     }
                 },
-                "login": {
-                    "type": "string"
+                "employee": {
+                    "$ref": "#/definitions/domain.Author"
                 }
             }
         },
@@ -1089,9 +1123,10 @@ const docTemplate = `{
         }
     },
     "securityDefinitions": {
-        "LoginAuth": {
+        "BearerAuth": {
+            "description": "Введите \"Bearer \u003caccessToken\u003e\" (токен из auth-service /auth/login)",
             "type": "apiKey",
-            "name": "Login",
+            "name": "Authorization",
             "in": "header"
         }
     }

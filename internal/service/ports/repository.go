@@ -10,7 +10,7 @@ type ArticleRepository interface {
 	Create(ctx context.Context, article *domain.Article) error
 	GetByID(ctx context.Context, id int64) (*domain.Article, error)
 	GetAll(ctx context.Context, limit, offset int) ([]domain.ArticlePreview, error)
-	GetByAuthor(ctx context.Context, login string) ([]domain.ArticlePreview, error)
+	GetByAuthor(ctx context.Context, employeeID int64) ([]domain.ArticlePreview, error)
 	Search(ctx context.Context, query string, limit, offset int) ([]domain.ArticlePreview, error)
 	Update(ctx context.Context, article *domain.Article) error
 	Delete(ctx context.Context, id int64) error
@@ -32,7 +32,7 @@ type CommentRepository interface {
 }
 
 type UserRepository interface {
-	GetByLogin(ctx context.Context, login string) (*domain.User, error)
+	GetByEmployeeID(ctx context.Context, employeeID int64) (*domain.User, error)
 }
 
 type FileStorage interface {

@@ -11,7 +11,7 @@ definitions:
       created_at:
         type: string
       created_by:
-        type: string
+        $ref: '#/definitions/domain.Author'
       description:
         type: string
       id:
@@ -29,7 +29,7 @@ definitions:
       updated_at:
         type: string
       updated_by:
-        type: string
+        $ref: '#/definitions/domain.Author'
     type: object
   domain.ArticlePreview:
     properties:
@@ -38,7 +38,7 @@ definitions:
       created_at:
         type: string
       created_by:
-        type: string
+        $ref: '#/definitions/domain.Author'
       description:
         type: string
       id:
@@ -48,7 +48,7 @@ definitions:
       title:
         type: string
       updated_by:
-        type: string
+        $ref: '#/definitions/domain.Author'
     type: object
   domain.ArticleStatus:
     enum:
@@ -60,6 +60,15 @@ definitions:
     - ArticleStatusPublished
     - ArticleStatusEdited
     - ArticleStatusDeleted
+  domain.Author:
+    properties:
+      employee_id:
+        type: integer
+      login:
+        type: string
+      name:
+        type: string
+    type: object
   domain.Comment:
     properties:
       article_id:
@@ -67,7 +76,7 @@ definitions:
       created_at:
         type: string
       created_by:
-        type: string
+        $ref: '#/definitions/domain.Author'
       id:
         type: integer
       parent_id:
@@ -82,7 +91,7 @@ definitions:
       updated_at:
         type: string
       updated_by:
-        type: string
+        $ref: '#/definitions/domain.Author'
     type: object
   domain.Media:
     properties:
@@ -118,8 +127,8 @@ definitions:
         items:
           $ref: '#/definitions/domain.ArticlePreview'
         type: array
-      login:
-        type: string
+      employee:
+        $ref: '#/definitions/domain.Author'
     type: object
   dto.MediaRequest:
     properties:
@@ -185,7 +194,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: 'Админ: удалить любую статью'
       tags:
       - Admin
@@ -225,7 +234,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: 'Админ: обновить любую статью'
       tags:
       - Admin
@@ -260,7 +269,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: 'Админ: удалить любой комментарий'
       tags:
       - Admin
@@ -294,6 +303,8 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Получить все статьи, или поиск по названию
       tags:
       - Articles
@@ -341,7 +352,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Создать статью
       tags:
       - Articles
@@ -369,6 +380,8 @@ paths:
           description: Not Found
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Получить статью по ID
       tags:
       - Articles
@@ -394,6 +407,8 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Получить комментарии статьи
       tags:
       - Comments
@@ -430,7 +445,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Создать комментарий
       tags:
       - Comments
@@ -464,6 +479,8 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Поиск статей
       tags:
       - Articles
@@ -492,7 +509,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Удалить комментарий
       tags:
       - Comments
@@ -532,13 +549,13 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Обновить комментарий
       tags:
       - Comments
   /api/me:
     get:
-      description: Возвращает логин текущего пользователя и все его статьи
+      description: Возвращает текущего сотрудника (из токена) и все его статьи
       produces:
       - application/json
       responses:
@@ -551,7 +568,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Мой профиль
       tags:
       - User
@@ -586,7 +603,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Удалить свою статью (из профиля)
       tags:
       - User
@@ -641,7 +658,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Обновить свою статью (из профиля)
       tags:
       - User
@@ -684,7 +701,7 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
-      - LoginAuth: []
+      - BearerAuth: []
       summary: Обновить файлы своей статьи
       tags:
       - User
@@ -704,8 +721,9 @@ paths:
       tags:
       - System
 securityDefinitions:
-  LoginAuth:
+  BearerAuth:
+    description: Введите "Bearer <accessToken>" (токен из auth-service /auth/login)
     in: header
-    name: Login
+    name: Authorization
     type: apiKey
 swagger: "2.0"

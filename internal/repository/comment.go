@@ -46,9 +46,11 @@ func (r *commentRepository) GetByArticleID(ctx context.Context, articleID int64)
 
 func (r *commentRepository) Update(ctx context.Context, comment *domain.Comment) error {
 	result := r.db.WithContext(ctx).Model(&domain.Comment{}).Where("id = ? AND deleted_at IS NULL", comment.ID).Updates(map[string]interface{}{
-		"text":       comment.Text,
-		"updated_by": comment.UpdatedBy,
-		"updated_at": gorm.Expr("NOW()"),
+		"text":             comment.Text,
+		"updated_by_employee_id":    comment.UpdatedBy.EmployeeID,
+		"updated_by_login": comment.UpdatedBy.Login,
+		"updated_by_name":  comment.UpdatedBy.Name,
+		"updated_at":       gorm.Expr("NOW()"),
 	})
 	if result.Error != nil {
 		return result.Error

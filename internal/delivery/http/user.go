@@ -5,34 +5,32 @@ import (
 	"net/http"
 	"strings"
 
+	"Post/internal/delivery/dto"
 	"Post/internal/domain"
 	"Post/internal/errs"
 )
 
 // @Summary Мой профиль
-// @Description Возвращает логин текущего пользователя и все его статьи
+// @Description Возвращает текущего сотрудника (из токена) и все его статьи
 // @Tags User
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Success 200 {object} dto.MeResponse
 // @Failure 401 {object} dto.ErrorResponse
 // @Router /api/me [get]
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
 	}
-	articles, err := h.articleService.GetArticlesByAuthor(r.Context(), userLogin)
+	articles, err := h.articleService.GetArticlesByAuthor(r.Context(), author.EmployeeID)
 	if err != nil {
 		h.handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
-		"login":    userLogin,
-		"articles": articles,
-	})
+	writeJSON(w, http.StatusOK, dto.MeResponse{Employee: author, Articles: articles})
 }
 
 // @Summary Обновить свою статью (из профиля)
@@ -40,7 +38,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 // @Tags User
 // @Accept multipart/form-data
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID статьи"
 // @Param title formData string false "Заголовок (не менять — не передавать)"
 // @Param description formData string false "Описание (не менять — не передавать)"
@@ -53,7 +51,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/me/articles/{id} [put]
 func (h *Handler) UpdateMyArticle(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -151,7 +149,7 @@ func (h *Handler) UpdateMyArticle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	article, err := h.articleService.UpdateArticle(r.Context(), userLogin, id, title, description, coverURL, text, media)
+	article, err := h.articleService.UpdateArticle(r.Context(), author, id, title, description, coverURL, text, media)
 	if err != nil {
 		h.handleError(w, err)
 		return
@@ -163,7 +161,7 @@ func (h *Handler) UpdateMyArticle(w http.ResponseWriter, r *http.Request) {
 // @Description Удаляет статью. Доступно только автору статьи.
 // @Tags User
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID статьи"
 // @Success 200 {object} map[string]string
 // @Failure 400 {object} dto.ErrorResponse
@@ -171,7 +169,7 @@ func (h *Handler) UpdateMyArticle(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/me/articles/{id} [delete]
 func (h *Handler) DeleteMyArticle(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -181,7 +179,7 @@ func (h *Handler) DeleteMyArticle(w http.ResponseWriter, r *http.Request) {
 		h.handleError(w, err)
 		return
 	}
-	if err := h.articleService.DeleteArticle(r.Context(), userLogin, id); err != nil {
+	if err := h.articleService.DeleteArticle(r.Context(), author, id); err != nil {
 		h.handleError(w, err)
 		return
 	}
@@ -193,7 +191,7 @@ func (h *Handler) DeleteMyArticle(w http.ResponseWriter, r *http.Request) {
 // @Tags User
 // @Accept multipart/form-data
 // @Produce json
-// @Security LoginAuth
+// @Security BearerAuth
 // @Param id path int true "ID статьи"
 // @Param cover formData file false "Новая обложка (картинка)"
 // @Param video formData file false "Новое видео"
@@ -203,7 +201,7 @@ func (h *Handler) DeleteMyArticle(w http.ResponseWriter, r *http.Request) {
 // @Failure 403 {object} dto.ErrorResponse
 // @Router /api/me/articles/{id}/files [put]
 func (h *Handler) UpdateMyArticleFiles(w http.ResponseWriter, r *http.Request) {
-	userLogin, ok := currentUserLogin(r.Context())
+	author, ok := currentAuthor(r.Context())
 	if !ok {
 		h.handleError(w, errs.ErrUserNotAuthenticated)
 		return
@@ -299,7 +297,7 @@ func (h *Handler) UpdateMyArticleFiles(w http.ResponseWriter, r *http.Request) {
 		media = append(media, uploaded...)
 	}
 
-	article, err := h.articleService.UpdateArticleFiles(r.Context(), userLogin, id, coverURL, media)
+	article, err := h.articleService.UpdateArticleFiles(r.Context(), author, id, coverURL, media)
 	if err != nil {
 		h.handleError(w, err)
 		return

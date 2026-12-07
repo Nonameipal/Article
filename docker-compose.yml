@@ -15,11 +15,15 @@ services:
       - SERVER_PORT=${SERVER_PORT:-8080}
       - GIN_MODE=${GIN_MODE:-release}
       - UPLOAD_DIR=${UPLOAD_DIR:-uploads}
+      - AUTH_JWKS_URL=${AUTH_JWKS_URL:-http://auth-service:8000/.well-known/jwks.json}
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - ./uploads:/app/uploads
+    networks:
+      - default
+      - activeone
 
   db:
     image: postgres:15-alpine
@@ -37,6 +41,10 @@ services:
       retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+networks:
+  activeone:
+    external: true
 
 volumes:
   postgres_data:
