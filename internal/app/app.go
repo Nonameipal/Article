@@ -47,17 +47,14 @@ func Run() error {
 	articleRepo := repository.NewArticleRepository(db)
 	mediaRepo := repository.NewMediaRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
-	userRepo := repository.NewUserRepository(db)
 	localStorage := storage.NewLocalStorage(configs.AppSettings.UploadParams.UploadDir)
-
 
 	articleService := service.NewArticleService(articleRepo, mediaRepo)
 	commentService := service.NewCommentService(commentRepo, articleRepo)
 	adminService := service.NewAdminService(articleRepo, commentRepo, mediaRepo)
-	userService := service.NewUserService(userRepo)
 	uploadService := service.NewUploadService(localStorage)
 
-	handler := deliveryhttp.NewHandler(authMiddleware, articleService, commentService, adminService, userService, uploadService)
+	handler := deliveryhttp.NewHandler(authMiddleware, articleService, commentService, adminService, uploadService)
 	if err := handler.InitRoutes(); err != nil {
 		return err
 	}

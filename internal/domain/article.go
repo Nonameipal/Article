@@ -99,3 +99,11 @@ func (c *Comment) AfterCreate(_ *gorm.DB) error {
 	emptyAuthorToNil(&c.UpdatedBy)
 	return nil
 }
+
+// Author — автор на момент действия: ID сотрудника из auth-service, логин и имя из токена.
+// Поле не называется ID: GORM считает любое поле ID первичным ключом, даже во вложенной структуре.
+type Author struct {
+	EmployeeID int64  `gorm:"not null;default:0" json:"employee_id"`
+	Login      string `gorm:"type:varchar(255);not null;default:''" json:"login"`
+	Name       string `gorm:"type:varchar(255);not null;default:''" json:"name"`
+}

@@ -54,7 +54,6 @@ func InitConnection(ctx context.Context) (*gorm.DB, error) {
 	
 	err = db.AutoMigrate(
 		&domain.Article{},
-		&domain.User{},
 		&domain.Comment{},
 		&domain.Media{},
 	)

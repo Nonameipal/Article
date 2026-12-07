@@ -31,10 +31,6 @@ type CommentRepository interface {
 	Delete(ctx context.Context, id int64) error
 }
 
-type UserRepository interface {
-	GetByEmployeeID(ctx context.Context, employeeID int64) (*domain.User, error)
-}
-
 type FileStorage interface {
 	Save(ctx context.Context, file domain.UploadFile, generatedName string) (string, error)
 }

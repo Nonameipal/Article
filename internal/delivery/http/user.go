@@ -8,10 +8,11 @@ import (
 	"Post/internal/delivery/dto"
 	"Post/internal/domain"
 	"Post/internal/errs"
+	auth "github.com/Nonameipal/AO"
 )
 
 // @Summary Мой профиль
-// @Description Возвращает текущего сотрудника (из токена) и все его статьи
+// @Description Возвращает текущего сотрудника (из токена), все его статьи и is_admin (super_admin или роль post: admin)
 // @Tags User
 // @Produce json
 // @Security BearerAuth
@@ -30,7 +31,8 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, dto.MeResponse{Employee: author, Articles: articles})
+	claims, _ := auth.ClaimsFromContext(r.Context())
+	writeJSON(w, http.StatusOK, dto.MeResponse{Employee: author, Articles: articles, IsAdmin: isAdmin(claims)})
 }
 
 // @Summary Обновить свою статью (из профиля)

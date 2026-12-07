@@ -7,7 +7,6 @@ var (
 	ErrInvalidFieldValue     = errors.New("invalid field value")
 	ErrInvalidID             = errors.New("invalid id")
 	ErrNotFound              = errors.New("not found")
-	ErrUserNotFound          = errors.New("user not found")
 	ErrArticleNotFound       = errors.New("article not found")
 	ErrCommentNotFound       = errors.New("comment not found")
 	ErrUserNotAuthenticated  = errors.New("user is not authenticated")

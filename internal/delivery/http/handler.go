@@ -17,7 +17,6 @@ type Handler struct {
 	articleService ports.ArticleService
 	commentService ports.CommentService
 	adminService   ports.AdminService
-	userService    ports.UserService
 	uploadService  ports.UploadService
 }
 
@@ -26,7 +25,6 @@ func NewHandler(
 	articleService ports.ArticleService,
 	commentService ports.CommentService,
 	adminService ports.AdminService,
-	userService ports.UserService,
 	uploadService ports.UploadService,
 ) *Handler {
 	return &Handler{
@@ -34,7 +32,6 @@ func NewHandler(
 		articleService: articleService,
 		commentService: commentService,
 		adminService:   adminService,
-		userService:    userService,
 		uploadService:  uploadService,
 	}
 }
@@ -57,7 +54,7 @@ func (h *Handler) handleError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errs.ErrAccessDenied):
 		status = http.StatusForbidden
 		message = err.Error()
-	case errors.Is(err, errs.ErrUserNotFound), errors.Is(err, errs.ErrArticleNotFound), errors.Is(err, errs.ErrCommentNotFound), errors.Is(err, errs.ErrParentCommentNotFound):
+	case errors.Is(err, errs.ErrArticleNotFound), errors.Is(err, errs.ErrCommentNotFound), errors.Is(err, errs.ErrParentCommentNotFound):
 		status = http.StatusNotFound
 		message = err.Error()
 	default:

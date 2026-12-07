@@ -9,4 +9,5 @@ type ErrorResponse struct {
 type MeResponse struct {
 	Employee domain.Author           `json:"employee"`
 	Articles []domain.ArticlePreview `json:"articles"`
+	IsAdmin  bool                    `json:"is_admin"`
 }

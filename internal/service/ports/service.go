@@ -29,10 +29,6 @@ type AdminService interface {
 	AdminDeleteComment(ctx context.Context, admin domain.Author, id int64) error
 }
 
-type UserService interface {
-	IsAdmin(ctx context.Context, employeeID int64) (bool, error)
-}
-
 type UploadService interface {
 	UploadFiles(ctx context.Context, files []domain.UploadFile) ([]domain.Media, error)
 }
